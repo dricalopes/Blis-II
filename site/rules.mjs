@@ -13,6 +13,8 @@ export const types = {
   referência:['arquivo', ...fields], escritura:['arquivo', ...fields]
 };
 
+const percentage = /^(\d+)(?:[.,](\d+))?\s*%?$/;
+
 export function extract(text) {
   return text.split('\n').flatMap(line => {
     const separator = line.indexOf(':');
@@ -20,10 +22,16 @@ export function extract(text) {
     const type = Object.keys(types).find(key => fold(key) === fold(line.slice(0, separator)));
     if (!type) return [];
     const values = {};
+    let previous;
     for (const value of line.slice(separator + 1).split(';')) {
+      if (previous === 'Partilha' && percentage.test(value.trim())) {
+        values.Partilha += ';' + value.trim();
+        continue;
+      }
       const at = value.indexOf('=');
       const key = types[type].find(key => fold(key) === fold(value.slice(0, at)));
       if (at > 0 && key) values[key] = value.slice(at + 1).trim();
+      previous = key;
     }
     return Object.values(values).some(Boolean) ? [{type,...values}] : [];
   });
@@ -58,7 +66,7 @@ function normalize(field, value) {
   if (field.startsWith('Valor')) return amount(value);
   if (field.startsWith('Data')) return date(value);
   if (field === 'Partilha') {
-    const parts = value.split('/').map(part => part.trim().match(/^(\d+)(?:[.,](\d+))?\s*%?$/));
+    const parts = value.split(/[/;x×]|\be\b/i).map(part => part.trim().match(percentage));
     return parts.every(Boolean) ? parts.map(([,whole,fraction = '']) =>
       whole.replace(/^0+(?=\d)/,'') + '.' + fraction.replace(/0+$/,'')).join('/') : null;
   }

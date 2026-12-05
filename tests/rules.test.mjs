@@ -125,6 +125,17 @@ test('Percentuais de partilha são comparados pelo valor, na ordem das partes', 
   assert(run(sample,{notes}).steps[7].issues.some(i => i.text.startsWith('Partilha:')));
 });
 
+test('Partilha aceita e, x, × e ponto e vírgula, inclusive na transcrição estruturada', () => {
+  for (const Partilha of ['50% e 50%','50% x 50%','50% × 50%','50%; 50%']) {
+    assert.equal(run(sample,{notes:{17:[{type:'escritura',Partilha}]}}).steps[7].status,'concluído',Partilha);
+  }
+  const structured = modify(17,'Escritura: arquivo=escritura-corrigida.pdf',
+    'Escritura: Partilha=50%; 50%; arquivo=escritura-corrigida.pdf');
+  assert.equal(run(structured).steps[7].status,'concluído');
+  assert(run(sample,{notes:{17:[{type:'escritura',Partilha:'51% e 49%'}]}}).steps[7].issues
+    .some(i => i.text.startsWith('Partilha:') && i.text.includes('≠')));
+});
+
 test('Escritura aceita fonte independente registrada após sua entrega', () => {
   const chat = modify(13,'; Cartório=Cartório Exemplo','');
   assert(run(chat).steps[7].missing.some(i => i.text.startsWith('Cartório: falta fonte independente')));
