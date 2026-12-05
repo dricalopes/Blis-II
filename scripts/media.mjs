@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { posix } from 'node:path';
 import { spawn, execFileSync } from 'node:child_process';
 import { chromium } from 'playwright';
 
@@ -11,6 +12,49 @@ const narrationRate = 1.12;
 const run = (cmd, args) => execFileSync(cmd, args, {encoding:'utf8', stdio:['ignore','pipe','inherit']}).trim();
 const chrome = process.env.CHROME_BIN ?? run('which', ['google-chrome']);
 const ffmpeg = (...args) => run('ffmpeg', ['-nostdin','-loglevel','error','-y', ...args]);
+
+async function exportPitch(page) {
+  await page.goto('about:blank');
+  await page.setContent(await readFile('site/pitch.html', 'utf8'));
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await page.locator('#counter').innerText(), '2 / 9');
+
+  const publicUrl = process.env.PUBLIC_URL;
+  const placeholder = 'https://pitch.invalid/';
+  const base = new URL(publicUrl || placeholder);
+  assert(/^https?:$/.test(base.protocol) && !base.search && !base.hash && !base.username && !base.password,
+    'PUBLIC_URL deve ser uma URL HTTP(S) de publicação, sem consulta, fragmento ou credenciais.');
+  if (!base.pathname.endsWith('/')) base.pathname += '/';
+  const linkCount = await page.locator('main a[href]').evaluateAll((links, root) => {
+    for (const link of links) link.href = new URL(link.getAttribute('href'), root).href;
+    return links.length;
+  }, base.href);
+  let pdf = await page.pdf({preferCSSPageSize:true, printBackground:true});
+  if (!publicUrl) {
+    let rewritten = 0;
+    const bytes = pdf.toString('latin1').replace(/^\/URI \(https:\/\/pitch\.invalid\/([^\r\n)]*)\)/gm, (entry, path) => {
+      const relative = posix.relative('docs', path || 'index.html');
+      rewritten++;
+      // Preserve the byte offsets in Chromium's PDF cross-reference table.
+      return ('/URI (' + relative + ')').padEnd(entry.length);
+    });
+    assert.equal(rewritten, linkCount, 'Nem todos os links relativos foram exportados.');
+    pdf = Buffer.from(bytes, 'latin1');
+  }
+  await writeFile(output + '/minuta-certa-pitch.pdf', pdf);
+}
+
+if (process.argv.includes('--pitch-only')) {
+  const browser = await chromium.launch({executablePath:chrome});
+  try {
+    await exportPitch(await browser.newPage({viewport:{width:1440,height:1000}}));
+    console.log('Pitch PDF: ' + output + '/minuta-certa-pitch.pdf');
+  } finally {
+    await browser.close();
+  }
+  process.exit(0);
+}
+
 await mkdir(dir, {recursive:true});
 const server = process.env.DEMO_URL ? null : spawn('python3', ['-m','http.server','8765','--bind','127.0.0.1','--directory','site'], {stdio:'ignore'});
 let browser;
@@ -85,10 +129,7 @@ try {
   }
   await shot('11-governanca', 'A demonstração usa apenas uma conversa sintética, sem número conectado. Na AWS, o painel é entregue por CloudFront e S3 privado. A leitura opcional por inteligência artificial não muda as regras. O Minuta Certa ajuda a decidir com evidências, não no escuro.', '#governanca', 100);
 
-  await page.goto(url + '/pitch.html');
-  await page.keyboard.press('ArrowRight');
-  assert.equal(await page.locator('#counter').innerText(), '2 / 9');
-  await page.pdf({path:output + '/minuta-certa-pitch.pdf', preferCSSPageSize:true, printBackground:true});
+  await exportPitch(page);
   assert.deepEqual(errors, []);
   console.log('Navegador: prazo, fontes, V2/V3/V4, guia, baixa, agenda, averbação e pitch verificados.');
 } finally {
