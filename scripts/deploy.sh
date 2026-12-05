@@ -53,7 +53,7 @@ if [[ "$ai" == true ]]; then
   fi
 fi
 if [[ "${1:-}" == --bootstrap ]]; then npx --no-install cdk bootstrap; fi
-npx --no-install cdk deploy "${cdk_context[@]}" --outputs-file cdk.out/outputs.json
+npx --no-install cdk deploy --require-approval never "${cdk_context[@]}" --outputs-file cdk.out/outputs.json
 
 output() {
   node -e 'const fs = require("node:fs"); const s = JSON.parse(fs.readFileSync("cdk.out/outputs.json")); console.log(s.MinutaCertaDemo[process.argv[1]] ?? "")' "$1"
