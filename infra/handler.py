@@ -7,14 +7,7 @@ import boto3
 from botocore.config import Config
 
 bedrock = boto3.client("bedrock-runtime", config=Config(connect_timeout=2, read_timeout=8, retries={"total_max_attempts": 1}))
-secret_config = Config(connect_timeout=1, read_timeout=2, retries={"total_max_attempts": 1})
-secrets = boto3.client("secretsmanager", config=secret_config)
-ssm = boto3.client("ssm", config=secret_config)
-
-
-@lru_cache(maxsize=1)
-def origin_secret(_minute):
-    return secrets.get_secret_value(SecretId=os.environ["ORIGIN_SECRET_ARN"])["SecretString"]
+ssm = boto3.client("ssm", config=Config(connect_timeout=1, read_timeout=2, retries={"total_max_attempts": 1}))
 
 
 @lru_cache(maxsize=1)
@@ -35,14 +28,13 @@ def response(code, body):
 
 
 def handler(event, _context):
+    if event.get("rawPath") != "/api/analisar":
+        return response(404, {"error": "Rota não encontrada."})
+    if event.get("requestContext", {}).get("http", {}).get("method") != "POST":
+        return response(405, {"error": "Método não permitido."})
     headers = event.get("headers") or {}
-    origin = headers.get("x-demo-origin")
-    if not valid_header(origin):
-        return response(403, {"error": "Origem não autorizada."})
     try:
         minute = int(time.monotonic() // 60)
-        if not matches(origin, origin_secret(minute)):
-            return response(403, {"error": "Origem não autorizada."})
         code = headers.get("x-demo-code")
         if not valid_header(code) or not matches(code, presenter_code(minute)):
             return response(401, {"error": "Código do apresentador ausente ou inválido."})

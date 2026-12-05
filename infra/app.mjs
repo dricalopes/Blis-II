@@ -1,16 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { App, ArnFormat, CfnOutput, Duration, Fn, RemovalPolicy, Stack, Tags } from 'aws-cdk-lib';
+import { App, ArnFormat, CfnOutput, Duration, RemovalPolicy, Stack, Tags } from 'aws-cdk-lib';
 import { Bucket, BucketEncryption, BlockPublicAccess, ObjectOwnership } from 'aws-cdk-lib/aws-s3';
-import { AllowedMethods, CachePolicy, Distribution, OriginProtocolPolicy, OriginRequestHeaderBehavior,
+import { AllowedMethods, CachePolicy, Distribution, OriginRequestHeaderBehavior,
   OriginRequestPolicy, S3OriginAccessControl, ResponseHeadersPolicy, ViewerProtocolPolicy, PriceClass, Signing } from 'aws-cdk-lib/aws-cloudfront';
-import { HttpOrigin, S3BucketOrigin } from 'aws-cdk-lib/aws-cloudfront-origins';
-import { HttpApi, HttpMethod } from 'aws-cdk-lib/aws-apigatewayv2';
-import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations';
-import { Code, Function as LambdaFunction, Runtime } from 'aws-cdk-lib/aws-lambda';
+import { FunctionUrlOrigin, S3BucketOrigin } from 'aws-cdk-lib/aws-cloudfront-origins';
+import { Code, Function as LambdaFunction, FunctionUrlAuthType, Runtime } from 'aws-cdk-lib/aws-lambda';
 import { Effect, PolicyStatement } from 'aws-cdk-lib/aws-iam';
 import { CfnDelivery, CfnDeliveryDestination, CfnDeliverySource, LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs';
-import { Secret } from 'aws-cdk-lib/aws-secretsmanager';
 import { CfnWebACL } from 'aws-cdk-lib/aws-wafv2';
 import { CfnBudget } from 'aws-cdk-lib/aws-budgets';
 import { scenes, firstBatch } from '../site/rules.mjs';
@@ -83,9 +80,6 @@ new CfnDelivery(stack, 'AccessLogDelivery', {deliverySourceName:source.ref, deli
   recordFields:['date','time','cs-method','sc-status','x-edge-result-type']});
 
 if (enableAi) {
-  const originSecret = new Secret(stack, 'OriginSecret', {
-    generateSecretString:{passwordLength:48, excludePunctuation:true}
-  });
   const presenterParameter = '/minuta-certa/demo/presenter-code';
   const modelId = 'anthropic.claude-haiku-4-5-20251001-v1:0';
   const profileId = 'us.' + modelId;
@@ -101,10 +95,8 @@ if (enableAi) {
       '\nDOCUMENTS = ' + JSON.stringify(fixtures.map(doc => [doc.message, doc.name + ', p. ' + doc.page + ': matrícula ' + doc.number +
         (doc.share ? ', partilha ' + doc.share : '')]))),
     timeout:Duration.seconds(11), memorySize:128, reservedConcurrentExecutions:2,
-    logGroup:logs('AnalyzeLogs'), environment:{MODEL_ID:profileId, ORIGIN_SECRET_ARN:originSecret.secretArn,
-      PRESENTER_CODE_PARAMETER:presenterParameter}
+    logGroup:logs('AnalyzeLogs'), environment:{MODEL_ID:profileId, PRESENTER_CODE_PARAMETER:presenterParameter}
   });
-  originSecret.grantRead(analysis);
   analysis.addToRolePolicy(new PolicyStatement({actions:['ssm:GetParameter'],
     resources:[stack.formatArn({service:'ssm', resource:'parameter', resourceName:presenterParameter.slice(1),
       arnFormat:ArnFormat.SLASH_RESOURCE_NAME})]}));
@@ -114,16 +106,11 @@ if (enableAi) {
     resources:['us-east-1','us-east-2','us-west-2'].map(region => stack.formatArn({service:'bedrock', region,
       account:'', resource:'foundation-model', resourceName:modelId, arnFormat:ArnFormat.SLASH_RESOURCE_NAME})),
     conditions:{StringEquals:{'bedrock:InferenceProfileArn':profileArn}}}));
-  const api = new HttpApi(stack, 'Api');
-  api.addRoutes({path:'/api/analisar', methods:[HttpMethod.POST], integration:new HttpLambdaIntegration('Analyzer', analysis)});
-  api.defaultStage.node.defaultChild.defaultRouteSettings = {throttlingBurstLimit:2, throttlingRateLimit:1};
-  distribution.addBehavior('/api/*', new HttpOrigin(Fn.select(2, Fn.split('/', api.apiEndpoint)), {
-    protocolPolicy:OriginProtocolPolicy.HTTPS_ONLY,
-    customHeaders:{'x-demo-origin':originSecret.secretValue.unsafeUnwrap()}
-  }), {
+  const functionUrl = analysis.addFunctionUrl({authType:FunctionUrlAuthType.AWS_IAM});
+  distribution.addBehavior('/api/*', FunctionUrlOrigin.withOriginAccessControl(functionUrl), {
     allowedMethods:AllowedMethods.ALLOW_ALL, cachePolicy:CachePolicy.CACHING_DISABLED,
     originRequestPolicy:new OriginRequestPolicy(stack, 'ApiRequestPolicy', {
-      headerBehavior:OriginRequestHeaderBehavior.allowList('Content-Type', 'X-Demo-Code')
+      headerBehavior:OriginRequestHeaderBehavior.allowList('Content-Type', 'X-Demo-Code', 'X-Amz-Content-Sha256')
     }),
     viewerProtocolPolicy:ViewerProtocolPolicy.HTTPS_ONLY, responseHeadersPolicy:policy
   });

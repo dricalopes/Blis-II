@@ -156,8 +156,13 @@ async function analyze(submittedCode) {
       return;
     }
     $('ai-code-form').hidden = true;
-    const response = await fetch('/api/analisar', {method:'POST', headers:{'Content-Type':'application/json','x-demo-code':code},
-      body:JSON.stringify({scene:index + 1, count:state.chat.length}), signal:AbortSignal.timeout(12000)});
+    const body = JSON.stringify({scene:index + 1, count:state.chat.length});
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body));
+    const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+    if (token !== aiRequest) return;
+    const response = await fetch('/api/analisar', {method:'POST', headers:{
+      'Content-Type':'application/json', 'x-demo-code':code, 'x-amz-content-sha256':hash
+    }, body, signal:AbortSignal.timeout(12000)});
     if (token !== aiRequest) return;
     if (response.status === 401) {
       storePresenterCode(null);
