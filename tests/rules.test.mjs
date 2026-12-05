@@ -93,17 +93,29 @@ test('Painel: etapa concluída, pendências e resumo da escritura', () => {
 });
 
 test('Escritura: matrícula incorreta tem evidência do PDF, minuta e registro; correção resolve', () => {
-  const blocked = run(sample.slice(0,16)).steps[7];
+  const result = run(sample.slice(0,16));
+  const blocked = result.steps[7];
   assert.equal(blocked.status,'bloqueado');
   assert(blocked.issues.every(i => i.severity === 'material'));
+  assert.equal(blocked.issues.length,1);
   assert.deepEqual(blocked.issues.flatMap(i => i.evidence.map(e => e.arquivo)),
-    ['escritura-recebida.pdf','minuta-revisada.pdf','escritura-recebida.pdf','matricula-demo.pdf']);
+    ['escritura-recebida.pdf','minuta-revisada.pdf','matricula-demo.pdf']);
+  assert.equal(result.summary.split(blocked.issues[0].text).length - 1,1);
+  assert.match(result.summary,/Fontes: mensagem #11 \/ minuta-revisada\.pdf · mensagem #4 \/ matricula-demo\.pdf/);
   assert.equal(run().steps[7].status,'concluído');
   assert(validCpf('529.982.247-25'));
   assert(!validCpf('529.982.247-24'));
   assert(!validCpf('111.111.111-11'));
   const notes = {17:[{type:'escritura',arquivo:'escritura-corrigida.pdf','CPF 1':'529.982.247-24'}]};
   assert(run(sample,{notes}).steps[7].issues.some(i => /dígitos verificadores/.test(i.text)));
+});
+
+test('Escritura mantém inconsistências distintas para valores de referência diferentes', () => {
+  const notes = {3:[{type:'referência',Matrícula:'12.999'}]};
+  const issues = run(sample.slice(0,16),{notes}).steps[7].issues;
+  assert.equal(issues.length,2);
+  assert(issues.some(i => i.text.includes('12.999') && i.evidence.some(e => e.message === 3)));
+  assert(issues.some(i => i.text.includes('12.345') && i.evidence.length === 3));
 });
 
 test('Complementar campos da escritura mantém o PDF e não mistura arquivos distintos', () => {

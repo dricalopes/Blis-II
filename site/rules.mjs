@@ -293,9 +293,20 @@ export function evaluate(messages, roles, files = [], options = {}) {
         if (comparableFinal && !finalData?.[field]) missing.push(item(field + ': falta transcrição na minuta aprovada.',final));
         if (!refs.some(r => r[field])) missing.push(item(field + ': falta fonte independente (documento ou mensagem).',deed));
         if (!expected.length) { missing.push(item(field + ': falta fonte de comparação.',deed)); continue; }
-        if (normalize(field,data[field]) === null) { issues.push(material(field + ': formato inválido na escritura.',deed)); continue; }
+        const actual = normalize(field,data[field]);
+        if (actual === null) { issues.push(material(field + ': formato inválido na escritura.',deed)); continue; }
+        const differences = new Map();
         for (const ref of expected) {
-          if (normalize(field,data[field]) !== normalize(field,ref[field])) issues.push(material(field + ': escritura “' + data[field] + '” ≠ referência “' + ref[field] + '”.',deed,ref));
+          const value = normalize(field,ref[field]);
+          if (actual === value) continue;
+          const key = value ?? ref[field];
+          if (!differences.has(key)) differences.set(key,[]);
+          differences.get(key).push(ref);
+        }
+        for (const sources of differences.values()) {
+          const issue = material(field + ': escritura “' + data[field] + '” ≠ referência “' + sources[0][field] + '”.',deed,...sources);
+          const citations = new Set(sources.map(r => 'mensagem #' + r.message + (r.arquivo ? ' / ' + r.arquivo : '')));
+          issues.push({...issue,summary:issue.text + ' Fontes: ' + [...citations].join(' · ') + '.'});
         }
         if (!issues.some(i => i.text.startsWith(field + ':'))) done.push(item(field + ': sem divergência nas fontes registradas.',deed,...expected));
       }
@@ -304,5 +315,5 @@ export function evaluate(messages, roles, files = [], options = {}) {
     push('Escritura: inconsistências e erros materiais',done,missing,issues);
   }
   return {steps,final,summary:steps.map(s => s.label + ' — ' + s.status +
-    [...s.issues,...s.missing].map(i => '\n• ' + i.text).join('')).join('\n\n')};
+    [...s.issues,...s.missing].map(i => '\n• ' + (i.summary ?? i.text)).join('')).join('\n\n')};
 }
