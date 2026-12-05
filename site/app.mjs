@@ -1,225 +1,303 @@
-import { dayPt, evaluate, firstBatch, scenes, parseChat } from './rules.mjs';
+import { attachment, parseChat, unpack } from './import.mjs';
+import { defaults, evaluate, types } from './rules.mjs';
 
 const $ = id => document.getElementById(id);
-const esc = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[char]));
-const approvals = new Set();
-const completed = new Set();
-const progressKey = 'minuta-certa:demo-001:v1';
-const presenterCodeKey = 'minuta-certa:presenter-code';
-let index = 0;
-let frontier = 0;
-let state;
-let docs;
-let messages;
-let aiRequest = 0;
+const el = (tag, text, className) => Object.assign(document.createElement(tag), {textContent:text ?? '', className:className ?? ''});
+const roles = () => ({advogado:$('lawyer').value, cartório:$('registry').value});
+const day = iso => Date.parse(iso + 'T00:00:00Z');
+let messages = [], files = [], notes = {}, activeRoles = null, sample = false, generation = 0, tray = [];
+let rules = defaults, evaluated = Date.now(), presenterCode = '', aiRequest = 0;
+const activeMessages = () => sample ? messages.slice(0, Number($('sample-stage').value)) : messages;
+const notice = text => { $('notice').textContent = text; };
+const field = id => $(id).value.trim();
+const load = async url => {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error('Não foi possível ler ' + url);
+  return response;
+};
 
-function evidenceLink(href, label) {
-  return '<a href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(label) + '</a>';
-}
-const messageLink = (id, label) => evidenceLink('?mensagem=' + id, label);
-const documentLink = (doc, label) => evidenceLink('docs/' + doc.file + '#page=' + doc.page, label);
-
-function referenceLink(id, label) {
-  const doc = docs.find(item => 'doc-' + item.key === id);
-  return doc ? documentLink(doc, label ?? doc.name + ' · p. ' + doc.page) : messageLink(id.slice(1), label ?? 'Mensagem ' + id.slice(1));
-}
-function refs(ids) {
-  return '<div class="refs" aria-label="Fontes">' + ids.map(id => referenceLink(id)).join('') + '</div>';
-}
-function restoreProgress() {
-  try {
-    const saved = JSON.parse(sessionStorage.getItem(progressKey));
-    const valid = step => Number.isInteger(step) && step >= 0 && step < scenes.length;
-    if (!saved || !valid(saved.index) || !valid(saved.frontier) || saved.index > saved.frontier ||
-      !Array.isArray(saved.completed) || !Array.isArray(saved.approvals)) return;
-    index = saved.index;
-    frontier = saved.frontier;
-    saved.completed.filter(step => valid(step) && step <= frontier && firstBatch[step]).forEach(step => completed.add(step));
-    saved.approvals.filter(hash => docs.some(doc => doc.key !== 'matricula' && doc.hash === hash)).forEach(hash => approvals.add(hash));
-  } catch {}
-}
-function saveProgress() {
-  try {
-    sessionStorage.setItem(progressKey, JSON.stringify({index, frontier, completed:[...completed], approvals:[...approvals]}));
-  } catch {}
-}
-function go(step, save = true) {
-  index = step;
-  frontier = Math.max(frontier, index);
-  if (save) saveProgress();
-  aiRequest++;
-  $('ai-result').textContent = '';
-  $('ai').disabled = false;
-  $('ai-code-form').hidden = true;
-  $('ai-code').value = '';
-  render();
-}
-function render() {
-  const [title, ceiling, clock] = scenes[index];
-  const count = !completed.has(index) && firstBatch[index] ? firstBatch[index] : ceiling;
-  state = evaluate(messages, docs, count, clock, approvals);
-  const latest = state.minutes.at(-1);
-  $('clock').textContent = dayPt(clock);
-  $('scenes').innerHTML = scenes.map(([name], position) => '<li><button type="button" data-step="' + position + '" ' +
-    (position === index ? 'aria-current="step"' : '') + (position > frontier ? ' disabled' : '') + '><span class="step">' +
-    String(position + 1).padStart(2, '0') + '</span> ' + esc(name) + '</button></li>').join('');
-  $('scene').innerHTML = '<p class="eyebrow">CENA ' + String(index + 1).padStart(2, '0') + ' / 12</p><h2 id="scene-title">' + esc(title) +
-    '</h2><span class="status ' + (/Vence|bloqueada/.test(state.status) ? 'warning' : '') + '" aria-label="Estado: ' + esc(state.status) + '">' +
-    esc(state.status) + '</span><dl class="facts"><div class="fact"><dt>O painel aponta</dt><dd>' + esc(state.points) +
-    '</dd></div><div class="fact"><dt>Prazo</dt><dd>' + esc(state.term) + '</dd></div><div class="fact"><dt>Próxima ação</dt><dd>' +
-    esc(state.action) + '</dd></div></dl>' + refs(state.refs);
-  const paused = count !== ceiling;
-  $('prev').disabled = index === 0;
-  const approvalMissing = [5,7].includes(index) && latest?.status !== 'aprovada';
-  $('next').disabled = approvalMissing || (!paused && index === scenes.length - 1);
-  $('next').textContent = approvalMissing ? 'Aprove o arquivo abaixo para avançar' :
-    paused ? 'Importar mensagem seguinte →' : index === scenes.length - 1 ? 'Fim da demonstração' : 'Importar próxima cena →';
-  $('checklist').hidden = !state.checklist.length;
-  $('items').innerHTML = state.checklist.map(({name, state: label, source}) => '<li>' + esc(name) + ' — ' + messageLink(source, label) + '</li>').join('');
-  $('message-count').textContent = '· ' + state.chat.length + (state.chat.length === 1 ? ' mensagem' : ' mensagens');
-  $('messages').innerHTML = state.chat.map(message => '<li id="m' + message.id + '">' + messageBody(message) + '</li>').join('');
-  renderDocs();
-  renderFinance();
-}
-function messageBody({id, day, time, author, body}) {
-  return '<span class="meta">#' + id + ' · ' + dayPt(day) + ' ' + time + ' · <strong>' + esc(author) +
-    '</strong></span><p>' + esc(body) + '</p>';
-}
-function renderMessageSource(id) {
-  const message = messages.find(item => String(item.id) === id);
-  document.title = 'Mensagem de origem · Minuta Certa';
-  document.querySelector('main').innerHTML = '<section class="card panel" aria-labelledby="source-title"><p class="eyebrow">' +
-    'DEMO-001 / CONVERSA SINTÉTICA</p><h1 id="source-title">Mensagem de origem</h1>' +
-    (message ? '<blockquote id="m' + message.id + '">' + messageBody(message) + '</blockquote>' : '<p>Mensagem não encontrada.</p>') +
-    '<p class="meta">O painel permanece aberto na aba de origem.</p></section>';
-  document.querySelector('.top a[href="#governanca"]').href = './#governanca';
-}
-function renderDocs() {
-  $('comparison').hidden = !state.documents.length;
-  if (!state.documents.length) return;
-  const latest = state.minutes.at(-1);
-  const basis = state.minutes.find(doc => doc.key === 'v2');
-  const columns = latest && latest !== basis ? [basis, latest] : [latest].filter(Boolean);
-  const table = latest ? '<div class="table-wrap"><table><caption>Cláusula 4, página 2 · comparação com o acordo e a matrícula</caption>' +
-    '<thead><tr><th>Campo</th><th>Valor de referência</th>' + columns.map(doc => '<th>' + esc(doc.name) + '</th>').join('') + '</tr></thead><tbody>' +
-    latest.differences.map((item, i) => '<tr><th scope="row">' + item.field + '</th><td>' + referenceLink(item.source, item.expected) + '</td>' +
-      columns.map(doc => '<td' + (doc.differences[i].differs ? ' class="error"' : '') + '>' + documentLink(doc, doc.differences[i].actual) +
-      (doc.differences[i].differs ? ' · diverge' : '') + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>' : '';
-  const documentList = state.documents.map(doc => {
-    const record = state.minutes.find(item => item.key === doc.key);
-    return '<div class="doc" id="doc-' + doc.key + '"><strong>' + esc(doc.name) + '</strong>' + (record ? ' · ' + esc(record.status) : '') +
-      '<p>' + documentLink(doc, 'Abrir PDF na p. ' + doc.page) + ' · ' + messageLink(doc.message, 'Mensagem de origem #' + doc.message) +
-      '</p><code>SHA-256 ' + doc.hash + '</code></div>';
-  }).join('');
-  $('comparison').innerHTML = '<p class="eyebrow">CONFERÊNCIA DE ARQUIVOS</p><h2 id="comparison-title">Versões e evidências</h2>' + table + documentList +
-    (latest?.status === 'aguarda aprovação' ? '<button id="approve" type="button">Aprovar este arquivo (' + esc(latest.key.toUpperCase()) +
-      ')</button>' : '');
-  $('approve')?.addEventListener('click', () => { approvals.add(latest.hash); saveProgress(); render(); $('next').focus(); });
-}
-function renderFinance() {
-  const {guide} = state;
-  $('finance').hidden = !guide;
-  if (!guide) return;
-  $('finance').innerHTML = '<p class="eyebrow">EMOLUMENTOS FICTÍCIOS</p><h2 id="finance-title">Guia ' + esc(guide.id) +
-    ' · R$ 1.200,00</h2><p>' + messageLink(15, 'Vencimento da guia: ' + dayPt(guide.due)) +
-    (guide.alert ? ' · ' + esc(guide.alert) : '') + '</p><p>Comprovante: ' +
-    (guide.receipt ? messageLink(17, 'recebido') : 'não recebido') + ' · Baixa: ' +
-    (guide.cleared ? messageLink(19, 'confirmada pelo tabelionato') : 'não confirmada') + '</p>';
+function reset() {
+  ++generation;
+  ++aiRequest;
+  messages = []; files = []; notes = {}; activeRoles = null; sample = false; presenterCode = '';
+  tray.forEach(url => URL.revokeObjectURL(url));
+  tray = [];
+  for (const id of ['steps','messages','records','record-fields']) $(id).replaceChildren();
+  for (const id of ['report','code','message-id','import','attachments','other-rules']) $(id).value = '';
+  for (const id of ['ai-result','copy-status','record-status']) $(id).textContent = '';
+  for (const id of ['setup','workspace','clear','sample-tools','code-label']) $(id).hidden = true;
+  $('case').textContent = 'Nenhuma conversa';
+  $('marriage').value = defaults['certidão de casamento'];
+  $('property').value = defaults.matrícula;
+  $('sample-stage').value = '16';
+  rules = defaults; evaluated = Date.now();
+  for (const id of ['trail','register','settings']) $(id).open = false;
+  notice('');
 }
 
-function showCodeForm(message) {
-  $('ai-result').textContent = message;
-  $('ai-code-form').hidden = false;
-  $('ai-code').focus();
-}
-
-function storePresenterCode(code) {
-  try {
-    if (code) sessionStorage.setItem(presenterCodeKey, code);
-    else sessionStorage.removeItem(presenterCodeKey);
-  } catch {}
-}
-
-async function analyze(submittedCode) {
-  const token = ++aiRequest;
-  const local = 'Simulação (sem Amazon Bedrock): ' + state.points;
-  $('ai').disabled = true;
-  $('ai-result').textContent = 'Consultando…';
-  try {
-    const { enabled } = await import('./api-config.js');
-    if (token !== aiRequest) return;
-    if (enabled !== true) throw new Error('Análise remota não configurada');
-    let code = submittedCode;
-    try { code ??= sessionStorage.getItem(presenterCodeKey); } catch {}
-    if (!code) {
-      showCodeForm('Digite o código do apresentador para usar o Amazon Bedrock.');
-      return;
-    }
-    $('ai-code-form').hidden = true;
-    const body = JSON.stringify({scene:index + 1, count:state.chat.length});
-    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body));
-    const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
-    if (token !== aiRequest) return;
-    const response = await fetch('/api/analisar', {method:'POST', headers:{
-      'Content-Type':'application/json', 'x-demo-code':code, 'x-amz-content-sha256':hash
-    }, body, signal:AbortSignal.timeout(12000)});
-    if (token !== aiRequest) return;
-    if (response.status === 401) {
-      storePresenterCode(null);
-      showCodeForm('Código do apresentador inválido. Tente novamente; o painel continua funcionando sem IA.');
-      return;
-    }
-    if (!response.ok) throw new Error('API indisponível');
-    const {summary} = await response.json();
-    if (typeof summary !== 'string' || !summary) throw new Error('Resposta inválida');
-    if (token === aiRequest) {
-      storePresenterCode(code);
-      $('ai-result').textContent = 'Amazon Bedrock · sugestão: ' + summary;
-    }
-  } catch {
-    if (token === aiRequest) $('ai-result').textContent = local;
-  } finally {
-    if (token === aiRequest) $('ai').disabled = false;
+function start(chat, attachments, isSample) {
+  messages = chat; files = attachments; sample = isSample;
+  $('setup').hidden = $('clear').hidden = false;
+  $('case').textContent = (sample ? 'DEMO-001 · ' : '') + messages.length + ' mensagens';
+  $('today').value = sample ? '2026-12-08' : new Date().toLocaleDateString('sv-SE');
+  evaluated = day($('today').value);
+  const authors = [...new Set(messages.map(m => m.author).filter(Boolean))];
+  for (const id of ['lawyer','registry']) {
+    $(id).replaceChildren(new Option('Selecione o participante',''), ...authors.map(name => new Option(name,name)));
   }
+  if (sample) {
+    $('lawyer').value = 'Dra. Lima';
+    $('registry').value = 'Cartório Exemplo';
+    confirmRoles();
+    notice('Exemplo fictício carregado. Use o seletor de recorte para comparar a escritura recebida e a corrigida.');
+  } else notice('Conversa carregada localmente. Confirme quem representa a advocacia e o cartório.');
 }
-async function init() {
-  const source = new URLSearchParams(location.search).get('mensagem');
-  const [chat, manifest] = await Promise.all([fetch('whatsapp_demo.txt'), source === null ? fetch('docs/manifest.json') : null]);
-  if (!chat.ok || (manifest && !manifest.ok)) throw new Error('Fontes indisponíveis');
-  messages = parseChat(await chat.text());
-  if (source !== null) {
-    renderMessageSource(source);
+
+function confirmRoles() {
+  const chosen = roles();
+  if (!chosen.advogado || !chosen.cartório || chosen.advogado === chosen.cartório) {
+    notice('Escolha dois participantes diferentes.');
     return;
   }
-  docs = await manifest.json();
-  restoreProgress();
-  $('scenes').addEventListener('click', event => {
-    const button = event.target.closest('button[data-step]');
-    if (button && !button.disabled) go(Number(button.dataset.step));
-  });
-  $('prev').addEventListener('click', () => go(index - 1));
-  $('next').addEventListener('click', () => {
-    if (firstBatch[index] && !completed.has(index)) {
-      completed.add(index);
-      go(index);
-    } else go(index + 1);
-  });
-  $('reset').addEventListener('click', () => {
-    try { sessionStorage.removeItem(progressKey); } catch {}
-    storePresenterCode(null);
-    approvals.clear();
-    completed.clear();
-    frontier = 0;
-    go(0, false);
-    window.scrollTo(0, 0);
-  });
-  $('ai').addEventListener('click', () => analyze());
-  $('ai-code-form').addEventListener('submit', event => {
-    event.preventDefault();
-    const code = $('ai-code').value.trim();
-    $('ai-code').value = '';
-    analyze(code);
-  });
+  if (activeRoles && (activeRoles.advogado !== chosen.advogado || activeRoles.cartório !== chosen.cartório)) notes = {};
+  activeRoles = chosen;
+  $('workspace').hidden = false;
+  $('sample-tools').hidden = !sample;
+  notice('Papéis confirmados. Registre em cada mensagem os fatos não reconhecidos.');
   render();
 }
-init().catch(() => { $('scene').textContent = 'Não foi possível abrir as fontes da demonstração. Use um servidor HTTP local.'; });
+
+function fileLink(name) {
+  const matches = files.filter(f => f.name === name);
+  if (!matches.length || matches.some(f => f.hash !== matches[0].hash)) return null;
+  const f = matches[0];
+  if (!f.url) { f.url = URL.createObjectURL(f.blob); tray.push(f.url); }
+  const link = el('a',name);
+  link.href = f.url;
+  if (/\.pdf$/i.test(name)) { link.target = '_blank'; link.rel = 'noopener'; }
+  else link.download = name;
+  return link;
+}
+
+function evidenceLinks(rows) {
+  const links = el('span','','sources');
+  const seen = new Set();
+  for (const e of rows) {
+    const key = e.message + ':' + (e.arquivo ?? '');
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const msg = el('a','Mensagem #' + e.message);
+    msg.href = '#m' + e.message;
+    msg.addEventListener('click', () => {
+      $('trail').open = true;
+      const source = $('m' + e.message);
+      source?.focus();
+    });
+    if (links.childNodes.length) links.append(' · ');
+    links.append(msg);
+    const f = fileLink(e.arquivo);
+    if (f) links.append(' / ', f);
+  }
+  return links;
+}
+
+function appendList(parent, title, rows, issues = false) {
+  if (!rows.length) return;
+  const wrap = document.createElement('details');
+  if (issues) wrap.className = 'issues';
+  wrap.open = title !== 'Concluído / registrado';
+  wrap.append(el('summary', title + ' · ' + rows.length));
+  const ul = el('ul');
+  for (const r of rows) {
+    const li = el('li', (issues ? 'Material · ' : '') + r.text);
+    if (r.evidence.length) li.append(evidenceLinks(r.evidence));
+    ul.append(li);
+  }
+  wrap.append(ul);
+  parent.append(wrap);
+}
+
+function render() {
+  if (!activeRoles) return;
+  const current = activeMessages();
+  const result = evaluate(current,activeRoles,files,{today:evaluated,rules,notes});
+  const progress = result.steps.filter(s => s.status === 'concluído').length;
+  $('progress').textContent = progress + ' de ' + result.steps.length + ' verificações concluídas';
+  $('report').value = 'Minuta Certa · Resumo para conferência humana\n\n' + result.summary;
+  $('copy-status').textContent = '';
+  $('steps').replaceChildren(...result.steps.map((step,i) => {
+    const card = el('article','','card');
+    card.id = 'step-' + (i+1);
+    const header = el('div','','heading');
+    const number = el('span', String(i+1).padStart(2,'0'),'number');
+    const title = el('h3');
+    title.append(number,step.label);
+    const badge = el('span',step.status,'pill');
+    badge.dataset.status = step.status;
+    header.append(title,badge);
+    card.append(header);
+    appendList(card,'Inconsistências',step.issues,true);
+    appendList(card,'O que falta',step.missing);
+    appendList(card,'Concluído / registrado',step.done);
+    return card;
+  }));
+  $('messages').replaceChildren(...current.map(m => {
+    const li = el('li');
+    li.id = 'm' + m.id;
+    li.tabIndex = -1;
+    li.append(el('strong','#' + m.id + ' · ' + m.time + ' · ' + (m.author || 'Sistema') +
+      (m.author === activeRoles.advogado ? ' (advocacia)' : m.author === activeRoles.cartório ? ' (cartório)' : '')));
+    li.append(el('p',m.text,'message'));
+    for (const filename of m.files) {
+      const link = fileLink(filename);
+      li.append(link ?? el('span','Anexo não disponível: ' + filename), ' ');
+    }
+    if ([activeRoles.advogado,activeRoles.cartório].includes(m.author)) {
+      const button = el('button','Registrar desta mensagem');
+      button.type = 'button';
+      button.addEventListener('click', () => { $('register').open = true; $('message-id').value = m.id; $('kind').focus(); });
+      li.append(button);
+    }
+    return li;
+  }));
+  $('records').replaceChildren(...Object.entries(notes).flatMap(([id,entries]) => entries.map((entry,i) => {
+    const li = el('li','#' + id + ' · ' + entry.type + ' · ' + Object.values(entry).slice(1).join(' · '));
+    const remove = el('button','Excluir');
+    remove.type = 'button';
+    remove.addEventListener('click', () => { entries.splice(i,1); if (!entries.length) delete notes[id]; render(); });
+    li.append(remove);
+    return li;
+  })));
+  $('message-id').max = current.length;
+  renderEditor();
+}
+
+function renderEditor() {
+  const keys = types[$('kind').value];
+  $('record-fields').replaceChildren(...keys.map(key => {
+    const label = el('label',key);
+    const input = el('input');
+    input.dataset.key = key;
+    input.maxLength = 450;
+    if (key === 'arquivo') input.setAttribute('list','known-files');
+    label.append(input);
+    return label;
+  }));
+  const choices = el('datalist');
+  choices.id = 'known-files';
+  choices.append(...[...new Set(files.map(f => f.name))].map(name => new Option(name)));
+  $('record-fields').append(choices);
+}
+
+$('kind').replaceChildren(...Object.keys(types).map(key => new Option(key,key)));
+$('kind').addEventListener('change',renderEditor);
+$('confirm').addEventListener('click',confirmRoles);
+$('clear').addEventListener('click',reset);
+$('sample-stage').addEventListener('change',() => { ++aiRequest; $('ai-result').textContent = ''; render(); });
+$('sample').addEventListener('click',async () => {
+  reset();
+  const ticket = generation;
+  notice('Carregando o exemplo…');
+  try {
+    const [chat, manifest] = await Promise.all([load('whatsapp_demo.txt').then(r => r.text()),load('docs/manifest.json').then(r => r.json())]);
+    const attachments = await Promise.all(manifest.map(async ({name,sha256}) => {
+      const piece = await attachment(name, await load('docs/' + encodeURIComponent(name)).then(r => r.arrayBuffer()));
+      if (sha256 && piece.hash !== sha256) throw new Error('Hash inválido para ' + name);
+      return piece;
+    }));
+    if (ticket === generation) start(parseChat(chat),attachments,true);
+  } catch (e) { if (ticket === generation) notice(e.message); }
+});
+$('import').addEventListener('change',async event => {
+  const [input] = event.target.files;
+  if (!input) return;
+  reset();
+  const ticket = generation;
+  notice('Lendo a conversa nesta aba…');
+  try {
+    const bundle = await unpack(input);
+    const chat = parseChat(new TextDecoder().decode(bundle.bytes));
+    if (!chat.some(m => m.author)) throw new Error('Nenhuma mensagem reconhecida. Confira se o TXT é do WhatsApp e usa dia/mês/ano.');
+    if (chat.length > 5000) throw new Error('A conversa excede 5.000 mensagens. Use um recorte autorizado.');
+    const attachments = await Promise.all(bundle.entries.map(e => attachment(e.name,e.bytes)));
+    if (ticket === generation) start(chat,attachments,false);
+  } catch (e) { if (ticket === generation) notice(e.message); }
+});
+$('attachments').addEventListener('change', async event => {
+  const added = [...event.target.files];
+  event.target.value = '';
+  const ticket = generation;
+  try {
+    if (added.length + files.length > 100 || [...added,...files.map(f => f.blob)].reduce((sum,f) => sum + f.size,0) > 20 * 1024 * 1024)
+      throw new Error('Limite de anexos: 100 arquivos e 20 MB na aba.');
+    const incoming = await Promise.all(added.map(async f => attachment(f.name,await f.arrayBuffer())));
+    if (ticket !== generation) return;
+    files.push(...incoming);
+    render();
+    notice(incoming.length + ' anexo(s) lido(s) nesta aba. Nomes duplicados com hashes diferentes não serão vinculados.');
+  } catch (e) { if (ticket === generation) notice(e.message); }
+});
+$('apply-rules').addEventListener('click', () => {
+  const when = day(field('today'));
+  const parsed = [['certidão de casamento', field('marriage')],['matrícula',field('property')],
+    ...field('other-rules').split('\n').filter(Boolean).map(line => line.split('='))];
+  if (!Number.isFinite(when) || parsed.some(([name,value,...extra]) =>
+    !name.trim() || extra.length || !/^\d+$/.test(value?.trim() ?? '') || Number(value) > 36500)) {
+    notice('Informe uma data e regras no formato Documento=dias (0 a 36.500).'); return;
+  }
+  evaluated = when;
+  rules = Object.fromEntries(parsed.map(([name,value]) => [name.trim().toLocaleLowerCase('pt-BR'),Number(value)]));
+  render();
+  notice('Data e regras locais atualizadas.');
+});
+$('save').addEventListener('click', () => {
+  const id = Number(field('message-id'));
+  const message = activeMessages().find(m => m.id === id);
+  if (!message || !Object.values(activeRoles).includes(message.author)) {
+    $('record-status').textContent = 'Selecione uma mensagem da advocacia ou do cartório.'; return;
+  }
+  const values = Object.fromEntries([...$('record-fields').querySelectorAll('input')].filter(i => i.value.trim()).map(i => [i.dataset.key,i.value.trim()]));
+  if (!Object.keys(values).length) { $('record-status').textContent = 'Preencha pelo menos um campo.'; return; }
+  (notes[id] ??= []).push({type:$('kind').value,...values});
+  render();
+  $('record-status').textContent = 'Evidência registrada nesta aba.';
+});
+$('copy').addEventListener('click',async () => {
+  try { await navigator.clipboard.writeText($('report').value); $('copy-status').textContent = 'Resumo copiado.'; }
+  catch { $('report').select(); $('copy-status').textContent = 'Seleção pronta. Copie com Ctrl+C.'; }
+});
+$('ai').addEventListener('click',async () => {
+  if (!sample || !activeRoles) return;
+  const token = ++aiRequest;
+  try {
+    if (!(await import('./api-config.js')).enabled) throw new Error();
+    if (token !== aiRequest) return;
+    const code = field('code') || presenterCode;
+    if (!code) {
+      $('code-label').hidden = false;
+      $('code').focus();
+      $('ai-result').textContent = 'Digite o código do apresentador e clique novamente.'; return;
+    }
+    $('ai-result').textContent = 'Consultando apenas o exemplo fictício…';
+    const body = JSON.stringify({sampleThrough:activeMessages().length});
+    const bytes = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(body));
+    if (token !== aiRequest) return;
+    const hash = Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2,'0')).join('');
+    const response = await fetch('/api/analisar',{method:'POST',body,headers:{
+      'Content-Type':'application/json','x-demo-code':code,'x-amz-content-sha256':hash
+    },signal:AbortSignal.timeout(12000)});
+    if (token !== aiRequest) return;
+    if (response.status === 401) {
+      $('code').value = presenterCode = '';
+      $('code-label').hidden = false;
+      $('ai-result').textContent = 'Código inválido. O painel continua funcionando.'; return;
+    }
+    if (!response.ok) throw new Error();
+    const {summary} = await response.json();
+    if (token !== aiRequest) return;
+    presenterCode = code;
+    $('code').value = '';
+    $('code-label').hidden = true;
+    $('ai-result').textContent = 'Bedrock · sugestão não verificada: ' + summary;
+  } catch { if (token === aiRequest) $('ai-result').textContent = 'IA indisponível. As verificações determinísticas continuam ativas.'; }
+});

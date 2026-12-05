@@ -1,113 +1,280 @@
-export function parseChat(text) {
-  return text.trim().split(/\r?\n/).map((line, index) => {
-    const [, day, month, year, hour, minute, author, body] =
-      line.match(/^\[(\d\d)\/(\d\d)\/(\d{4}) (\d\d):(\d\d)\] ([^:]+): (.+)$/) ?? [];
-    if (!body) throw new Error('Mensagem inválida na linha ' + (index + 1));
-    return { id: index + 1, day: year + '-' + month + '-' + day,
-      time: hour + ':' + minute, author, body };
+import { date, fold } from './import.mjs';
+
+export const fields = ['Nome 1', 'Nome 2', 'CPF 1', 'CPF 2', 'Matrícula', 'Partilha', 'Valor 1', 'Valor 2',
+  'Data do casamento', 'Data da escritura', 'Regime', 'Cartório'];
+export const defaults = {'certidão de casamento':90, 'matrícula':30};
+export const types = {
+  solicitação:['assunto','prazo'], resposta:['assunto'], compromisso:['assunto','prazo'], cumprimento:['assunto'],
+  exigência:['documento'], envio:['documento','emissão','validade','arquivo'], revisão:['documento','arquivo'],
+  partilha:['base'], orçamento:['base','valor'], guia:['id','taxa','valor','vencimento','arquivo'],
+  comprovante:['id','valor','pagamento','arquivo'], baixa:['id'],
+  minuta:['versão','arquivo', ...fields], auditoria:['versão','arquivo','resultado'], aprovação:['versão','arquivo'],
+  proposta:['horário','modalidade','prazo','versão','arquivo'], confirmação:['horário','versão','arquivo'],
+  referência:['arquivo', ...fields], escritura:['arquivo', ...fields]
+};
+
+export function extract(text) {
+  return text.split('\n').flatMap(line => {
+    const separator = line.indexOf(':');
+    if (separator < 0) return [];
+    const type = Object.keys(types).find(key => fold(key) === fold(line.slice(0, separator)));
+    if (!type) return [];
+    const values = {};
+    for (const value of line.slice(separator + 1).split(';')) {
+      const at = value.indexOf('=');
+      const key = types[type].find(key => fold(key) === fold(value.slice(0, at)));
+      if (at > 0 && key) values[key] = value.slice(at + 1).trim();
+    }
+    return Object.values(values).some(Boolean) ? [{type,...values}] : [];
   });
 }
 
-export const scenes = [
-  ['O caso começa com um pedido claro', 2, '2026-12-05'],
-  ['O orçamento vira checklist', 3, '2026-12-05'],
-  ['O envio é parcial', 5, '2026-12-05'],
-  ['O alerta aparece antes do vencimento', 6, '2026-12-05'],
-  ['O envio baixa o alerta de entrega', 8, '2026-12-07'],
-  ['A V2 confere com os documentos', 10, '2026-12-08'],
-  ['O arquivo “final.pdf” precisa voltar', 12, '2026-12-09'],
-  ['A V4 corrigida exige novo aceite', 14, '2026-12-10'],
-  ['A guia traz um vencimento próprio', 16, '2026-12-10'],
-  ['Comprovante recebido não é baixa', 18, '2026-12-11'],
-  ['A baixa permite avançar para a agenda', 20, '2026-12-14'],
-  ['Assinar e averbar são etapas distintas', 22, '2026-12-15']
-];
-export const firstBatch = { 4: 7, 6: 11, 7: 13, 11: 21 };
-export const dayPt = day => day.split('-').reverse().join('/');
-export function deadline(day, input, { ambiguous = false } = {}) {
-  if (ambiguous) return 'prazo a confirmar';
-  if (!input) return 'sem prazo informado';
-  const days = (Date.parse(input) - Date.parse(day)) / 86400000;
-  if (!Number.isInteger(days)) return 'prazo a confirmar';
-  if (days === 0) return 'Vence hoje';
-  if (days < 0) return 'Prazo vencido';
-  return 'Vence em ' + days + (days === 1 ? ' dia' : ' dias');
+function suggestions(message) {
+  const text = message.text.split('\n')[0].trim();
+  const required = text.match(/^Solicito (?:o envio (?:de|da|do) )?(.+?)\.$/i);
+  const values = text.match(/^O valor (?:total )?da partilha (?:é|será de) (R\$\s*[\d.,]+)[.!]?$/i);
+  const budget = text.match(/^Orçamento (?:de|é de) (R\$\s*[\d.,]+) (?:sobre|com base (?:em|de)) (R\$\s*[\d.,]+)[.!]?$/i);
+  if (values) return [{type:'partilha',base:values[1].replace(/[.,]$/,'')}];
+  if (budget) return [{type:'orçamento',valor:budget[1],base:budget[2].replace(/[.,]$/,'')}];
+  if (required) return [{type:'solicitação',assunto:required[1]}];
+  return [];
 }
 
-export function compare(doc, agreement, registry) {
-  const pairs = [
-    ['Partilha', agreement, doc.share, 'm1'],
-    ['Matrícula', registry.number, doc.number, 'doc-matricula']
-  ];
-  return pairs.map(([field, expected, actual, source]) => ({field, expected, actual, source, differs: expected !== actual}));
-}
-export function fileApproval(state) {
-  if (state.differences.some(item => item.differs)) return 'bloqueada';
-  return state.approved ? 'aprovada' : 'aguarda aprovação';
+function amount(value) {
+  const str = (value ?? '').replace(/^R\$\s*/, '').trim();
+  if (!/^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{2})?$/.test(str)) return null;
+  const cents = Math.round(Number(str.replaceAll('.','').replace(',','.')) * 100);
+  return Number.isSafeInteger(cents) ? cents : null;
 }
 
-export function evaluate(messages, sourceDocs, count, clock, approvals = new Set()) {
-  const chat = messages.slice(0, count).filter(message => message.day <= clock);
-  const message = id => chat.find(item => item.id === id);
-  const share = message(1)?.body.match(/(\d+)% para cada/)?.[1];
-  const agreement = share ? share + '%/' + share + '%' : '';
-  const documents = sourceDocs.filter(doc => message(doc.message));
-  const registry = documents.find(doc => doc.key === 'matricula');
-  const minutes = documents.filter(doc => doc.key !== 'matricula').map(doc => {
-    const entry = { ...doc, differences: compare(doc, agreement, registry),
-      approved: approvals.has(doc.hash) };
-    return { ...entry, status: fileApproval(entry) };
-  });
-  const current = minutes.at(-1);
-  const due = message(6)?.body.match(/até (\d\d\/\d\d\/\d{4})/)?.[1];
-  const delivery = due && !message(7) ? deadline(clock, due.split('/').reverse().join('-')) : null;
-  const guideId = message(15)?.body.match(/MC-\d+/)?.[0];
-  const receipt = !!guideId && !!message(17)?.body.includes(guideId);
-  const cleared = !!guideId && !!message(19)?.body.includes(guideId);
-  const result = (status, points, term, action, refs) => ({status, points, term, action, refs});
-  let panel;
+export function validCpf(value) {
+  const cpf = value.replace(/[.\-\s]/g, '');
+  if (!/^\d{11}$/.test(cpf) || /^(\d)\1+$/.test(cpf)) return false;
+  return [9,10].every(i => (cpf.slice(0,i).split('').reduce((sum, n, j) => sum + n * (i + 1 - j), 0) * 10 % 11) % 10 === Number(cpf[i]));
+}
 
-  if (message(22)) panel = result('Averbação pendente', 'Horário confirmado e traslado recebido. Ainda não há prova da averbação.',
-    'Assinatura concluída · sem prazo informado para averbação.', 'Conferir o traslado, encaminhar ao Registro Civil e pedir certidão atualizada com a averbação.', ['m21','m22']);
-  else if (message(21)) panel = result('Horário confirmado', 'As partes confirmaram a modalidade presencial e o arquivo corresponde à V4 aprovada.',
-    'Assinatura em 15/12, às 10h.', 'Acompanhar a assinatura e solicitar o traslado.', ['m21','doc-v4']);
-  else if (cleared) panel = result('Horário proposto', 'Pagamento confirmado pelo tabelionato. Horário oferecido, ainda sem aceite.',
-    'Responder até 14/12, 17h. Horário proposto: 15/12, 10h.', 'Confirmar disponibilidade e modalidade. Antes de responder, checar que o arquivo da assinatura é a V4.', ['m19','m20','doc-v4']);
-  else if (receipt) panel = result('Aguarda confirmação', 'Comprovante recebido. Confirmação financeira em aberto.',
-    'Guia vence em 14/12. Não recomendar novo pagamento sem conferir a baixa.', 'Verificar se o comprovante corresponde à guia. Acompanhar resposta e cobrar confirmação se necessário.', ['m15','m17','m18'].filter(ref => ref !== 'm18' || message(18)));
-  else if (guideId) panel = result('Guia emitida', 'Guia MC-01 vinculada. Valor igual à estimativa, sem comprovação de pagamento.',
-    '14/12/2026. Alerta em 12/12 se continuar em aberto.', 'Conferir guia e favorecido por canal oficial. Solicitar pagamento às partes e pedir o comprovante.', ['m3','m15']);
-  else if (current?.key === 'v4') panel = result(current.approved ? 'V4 revista e aprovada' : 'V4 aguarda aprovação',
-    current.approved ? 'A V4 começou em “aguarda aprovação”. Só mudou de estado após novo aceite da advogada.' : 'Partilha e matrícula corrigidas. A V4 exige aprovação deste arquivo.',
-    'Sem prazo informado para emissão da guia.', current.approved ? 'Guardar o arquivo aprovado. Aguardar a guia e conferir valores e favorecido antes de orientar o pagamento.' :
-    'Conferir e aprovar a V4 no painel.', ['m13','doc-v4', ...(message(14) ? ['m14'] : [])]);
-  else if (current?.key === 'v3') panel = result('V3 bloqueada', 'Divergência na partilha e erro material na matrícula (cláusula 4, p. 2). O aceite da V2 não vale para a V3.',
-    message(12) ? 'Retorno solicitado para 10/12 · prazo a confirmar pelo tabelionato.' : 'Sem prazo informado para a correção.',
-    'Não encaminhar a V3. Enviar os dois apontamentos e acompanhar a resposta do tabelionato.', ['m11','doc-v3','m1','doc-matricula', ...(message(12) ? ['m12'] : [])]);
-  else if (current?.key === 'v2') panel = result(current.approved ? 'V2 aprovada internamente' : 'V2 aguarda aprovação',
-    'Cláusula 4, p. 2, coincide com o acordo do chat e a matrícula (p. 1). A aprovação pertence à V2.', 'Nenhuma data de assinatura definida.',
-    current.approved ? 'Aguardar orientação sobre guias e agenda.' : 'Registrar a aprovação no painel, vinculada ao arquivo.', ['m9','doc-v2','m1','doc-matricula', ...(message(10) ? ['m10'] : [])]);
-  else if (message(8)) panel = result('Dossiê aceito', 'Entrega registrada em 07/12 e aceite confirmado separadamente.',
-    'Novo compromisso: minuta até 08/12, a cargo do tabelionato.', 'Acompanhar o retorno. Se a minuta não chegar até a data informada, pedir posição.', ['m7','m8']);
-  else if (message(7)) panel = result('Aguarda aceite', 'Envio registrado; a conferência do tabelionato ainda não chegou.',
-    'Prazo de entrega encerrado pelo envio.', 'Acompanhar o aceite do tabelionato.', ['m6','m7']);
-  else if (delivery) panel = result(delivery, 'Duas entregas vinculadas à mesma mensagem. Importar os arquivos não comprova envio.',
-    due + ' · ' + delivery + '.', 'Providenciar, conferir e enviar os dois documentos. Registrar o envio e acompanhar o aceite.', ['m5','m6']);
-  else if (message(5)) panel = result('Faltam dois documentos', 'Faltam endereço da Parte B e matrícula. Os demais itens foram recebidos, mas ainda não foram aceitos.',
-    'Sem prazo informado até aqui.', 'Solicitar o comprovante à Parte B e obter a matrícula atualizada. Conferir cada anexo antes de enviar.', ['m4','m5']);
-  else if (message(3)) panel = result('Documentos pendentes', 'Estimativa de R$ 1.200,00 registrada. Nenhuma guia emitida. Cinco grupos de documentos a reunir.',
-    'Sem prazo informado para entrega nesta mensagem.', 'Pedir os documentos às partes. Se faltar a certidão atualizada, solicitar emissão ao Registro Civil competente.', ['m3']);
-  else panel = result('Aguarda tabelionato', 'Pedido recebido. Orçamento e lista ainda não chegaram.',
-    'Sem prazo informado pelo tabelionato.', 'Registrar caso e contato oficial. Cobrar retorno só se a espera ultrapassar o prazo interno do escritório.', ['m1','m2'].filter(ref => message(+ref.slice(1))));
+function normalize(field, value) {
+  if (field.startsWith('CPF') || field === 'Matrícula') return value.replace(/[.\-\s]/g,'');
+  if (field.startsWith('Valor')) return amount(value);
+  if (field.startsWith('Data')) return date(value);
+  if (field === 'Partilha') return value.replace(/[\s%]/g,'').replaceAll(',','.');
+  return fold(value).replace(/\s+/g,' ');
+}
 
-  const checklist = message(3) ? ['Certidão atualizada', 'RG/CPF de ambas as partes', 'Comprovantes de endereço', 'Matrícula atualizada', 'Proposta de partilha'].map((name, index) => ({
-    name, state: message(8) ? 'Aceito' : message(7) && [2,3].includes(index) ? 'Envio registrado' :
-      message(4) && index === 2 ? 'Parte A recebida; falta Parte B' :
-      message(4) && index !== 3 ? 'Recebido; aguarda aceite' : 'Pendente',
-    source: message(8) ? 8 : message(7) && [2,3].includes(index) ? 7 : message(5) && [2,3].includes(index) ? 5 :
-      message(4) && index !== 3 ? 4 : 3
-  })) : [];
-  return { ...panel, chat, documents, minutes, checklist, delivery,
-    guide: guideId ? { id: guideId, receipt, cleared, due: '2026-12-14',
-      alert: !cleared && clock >= '2026-12-12' ? deadline(clock, '2026-12-14') : null } : null };
+const obj = (label,status,done,missing,issues = []) => ({label,status,done,missing,issues});
+const status = (done,missing,issues = []) => issues.some(i => i.severity === 'material') ? 'bloqueado' :
+  !missing.length ? 'concluído' : done.length ? 'em andamento' : 'pendente';
+const item = (text,...evidence) => ({text,evidence:evidence.filter(Boolean)});
+const material = (text,...evidence) => ({...item(text,...evidence),severity:'material'});
+const day = 86400000;
+const same = (a,b) => Boolean(a && b && fold(a) === fold(b));
+const most = rows => rows.at(-1);
+const after = (next, previous) => next.at > previous.at || (next.at === previous.at && next.message >= previous.message);
+
+function dateTime(value) {
+  const match = value?.match(/^(\d{1,2}\/\d{1,2}\/\d{2,4}) (\d{1,2}):(\d{2})$/);
+  if (!match) return null;
+  const [,raw,h,m] = match;
+  const stamp = date(raw);
+  return stamp === null || Number(h) > 23 || Number(m) > 59 ? null : stamp + (Number(h)*60 + Number(m))*60000;
+}
+
+export function evaluate(messages, roles, files = [], options = {}) {
+  const rules = {...defaults,...options.rules};
+  const today = options.today ?? Date.now();
+  const todayDay = Math.floor(today/day)*day;
+  const a = 'advogado', c = 'cartório';
+  const evidence = messages.flatMap(m => {
+    const role = roles.advogado === m.author ? a : roles.cartório === m.author ? c : '';
+    if (!role || !m.author) return [];
+    const notes = (options.notes ?? {})[m.id];
+    const tagged = extract(m.text);
+    return [...tagged, ...(!tagged.length && !notes?.length ? suggestions(m) : []), ...(notes ?? [])]
+      .map(row => ({...row,message:m.id,role,at:m.at}));
+  }).sort((x,y) => x.at - y.at || x.message - y.message);
+  const rows = (type,role) => evidence.filter(e => e.type === type && (!role || role === e.role));
+  const file = name => {
+    const matches = files.filter(f => f.name === name);
+    return matches.length && matches.every(f => f.hash === matches[0].hash) ? matches[0] : null;
+  };
+  const verified = row => row && file(row.arquivo);
+  const transcription = row => {
+    const f = verified(row);
+    return f?.text || (f ? file(f.name + '.txt')?.text : '') || '';
+  };
+  const key = row => verified(row) ? row.versão + ':' + file(row.arquivo).hash : null;
+  const approvedSame = (row,expected) => key(expected) && key(row) === key(expected);
+  const steps = [];
+  function push(label, done, missing, issues) {
+    steps.push(obj(label,status(done,missing,issues),done,missing,issues));
+  }
+
+  {
+    const done = [], missing = [];
+    if (roles.advogado && roles.cartório) done.push(item('Participantes identificados: ' + roles.advogado + ' (advocacia), ' + roles.cartório + ' (cartório).'));
+    else missing.push(item('Confirme os dois participantes.'));
+    for (const request of [...rows('solicitação'), ...rows('compromisso')]) {
+      const isRequest = request.type === 'solicitação';
+      const reply = rows(isRequest ? 'resposta' : 'cumprimento').find(e => after(e,request) &&
+        (isRequest ? e.role !== request.role : e.role === request.role) && same(e.assunto,request.assunto));
+      const deadline = date(request.prazo);
+      const due = request.prazo ? ' · prazo ' + request.prazo : ' · sem prazo informado';
+      if (reply) done.push(item(request.assunto + ' · ' + (isRequest ? 'respondido' : 'cumprido') + ' em ' + Math.round((reply.at-request.at)/60000) + ' min' + due, request,reply));
+      else missing.push(item(request.assunto + (isRequest ? ': falta resposta' : ': falta cumprir compromisso') + due +
+        (deadline !== null && deadline < todayDay ? ' (vencido)' : ''),request));
+    }
+    if (!rows('solicitação').length && !rows('compromisso').length) missing.push(item('Identifique solicitações e compromissos no diálogo.'));
+    push('Governança do diálogo',done,missing);
+  }
+  {
+    const done = [], missing = [];
+    const requirements = new Map(rows('exigência',c).filter(r => r.documento).map(r => [fold(r.documento),r]));
+    if (!requirements.size) missing.push(item('Identifique os documentos exigidos pelo cartório.'));
+    for (const [name, required] of requirements) {
+      const sent = most(rows('envio',a).filter(r => same(r.documento,name)));
+      if (!sent) { missing.push(item(required.documento + ': falta envio.', required)); continue; }
+      done.push(item(required.documento + ': envio informado.',required,sent));
+      if (!verified(sent)) missing.push(item(required.documento + ': falta arquivo identificável.',sent));
+      const review = rows('revisão',a).find(r => after(r,sent) && same(r.documento,name) && r.arquivo === sent.arquivo && verified(sent));
+      if (!review) missing.push(item(required.documento + ': falta revisão da advocacia para este arquivo.',sent));
+      else done.push(item(required.documento + ': revisão registrada.',sent,review));
+      const limit = Object.entries(rules).find(([k]) => same(k,name))?.[1];
+      const issue = date(sent.emissão), until = date(sent.validade);
+      if (issue === null || issue > todayDay || (sent.validade && until === null) || (limit == null && !until))
+        missing.push(item(required.documento + ': confirmar emissão e vigência aplicável.',sent));
+      else if ((until !== null && until < todayDay) || (limit != null && todayDay - issue > limit*day))
+        missing.push(item(required.documento + ': documento desatualizado.',sent));
+      else done.push(item(required.documento + ': vigente em ' + new Date(todayDay).toLocaleDateString('pt-BR',{timeZone:'UTC'}) + '.',sent));
+    }
+    push('Documentos exigidos',done,missing);
+  }
+  {
+    const done = [], missing = [], issues = [];
+    const base = most(rows('partilha',a));
+    const budget = most(rows('orçamento',c));
+    if (!base || amount(base.base) === null) missing.push(item('Advocacia: informar valores da partilha.',base));
+    else done.push(item('Base informada: R$ ' + base.base,base));
+    if (!budget || amount(budget.base) === null || amount(budget.valor) === null) missing.push(item('Cartório: apresentar orçamento com valor e base.',budget));
+    else if (base && amount(base.base) !== null) {
+      if (budget.at < base.at || (budget.at === base.at && budget.message <= base.message)) missing.push(item('Solicitar orçamento após a informação da base vigente.',base,budget));
+      else if (amount(base.base) !== amount(budget.base)) issues.push(material('Base divergente: R$ ' + base.base + ' × R$ ' + budget.base,base,budget));
+      else done.push(item('Orçamento de R$ ' + budget.valor + ' sobre a base informada.',base,budget));
+    }
+    push('Orçamento do divórcio',done,missing,issues);
+  }
+  {
+    const done = [], missing = [], issues = [];
+    const guides = new Map(rows('guia',c).filter(r => r.id).map(r => [fold(r.id),r]));
+    if (!guides.size) missing.push(item('Identifique as guias emitidas pelo cartório.'));
+    for (const [id,g] of guides) {
+      const end = date(g.vencimento), value = amount(g.valor);
+      done.push(item(g.id + ' · ' + (g.taxa || 'taxa não identificada') + ' · R$ ' + (g.valor || '?') + ' · vence ' + (g.vencimento || '?'),g));
+      if (!g.taxa || end === null || value === null || !verified(g)) missing.push(item(g.id + ': completar dados e arquivo da guia.',g));
+      const proof = most(rows('comprovante',a).filter(r => same(r.id,id) && after(r,g)));
+      const paid = date(proof?.pagamento);
+      if (!proof || paid === null || paid > todayDay || !verified(proof)) missing.push(item(g.id + ': falta comprovante verificável com data de pagamento.',g,proof));
+      else if (value === null || amount(proof.valor) !== value) issues.push(material(g.id + ': valor do comprovante não corresponde à guia.',g,proof));
+      else {
+        done.push(item(g.id + ': pago em ' + proof.pagamento + (end === null ? ' · prazo não verificável' : paid > end ? ' · após o vencimento' : ' · no prazo'),g,proof));
+        if (end !== null && paid > end) missing.push(item(g.id + ': regularizar pagamento fora do prazo.',g,proof));
+      }
+      const settled = proof && most(rows('baixa',c).filter(r => same(r.id,id) && after(r,proof)));
+      if (!settled) missing.push(item(g.id + ': falta baixa confirmada pelo cartório.',g,proof));
+      else done.push(item(g.id + ': cartório confirmou a baixa.',settled));
+    }
+    push('Guias e taxas',done,missing,issues);
+  }
+  let final = null;
+  {
+    const done = [], missing = [], issues = [], versions = rows('minuta',c);
+    const declarations = r => ({...extract(transcription(r)).find(e => e.type === 'referência'),...r});
+    for (const [i,v] of versions.entries()) {
+      const f = file(v.arquivo);
+      done.push(item((v.versão || 'Versão não identificada') + ' · ' + (v.arquivo || 'sem arquivo') + (f ? ' · SHA-256 ' + f.hash : ''),v));
+      const audited = most(rows('auditoria',a).filter(r => after(r,v) && approvedSame(r,v)));
+      if (i < versions.length - 1 && audited?.resultado) done.push(item(v.versão + ': auditoria anterior — ' + audited.resultado + '.',v,audited));
+      if (!i) continue;
+      const before = versions[i-1], was = declarations(before), now = declarations(v);
+      const changes = fields.filter(field => was[field] && now[field] && normalize(field,was[field]) !== normalize(field,now[field]));
+      for (const field of changes) done.push(item(field + ': ' + was[field] + ' → ' + now[field],before,v));
+    }
+    const current = most(versions);
+    const approvals = [a,c].map(role => most(rows('aprovação',role)));
+    if (!key(current ?? {})) missing.push(item('Identifique a minuta vigente e anexe o arquivo para verificar o hash.',current));
+    else {
+      const audit = most(rows('auditoria',a).filter(r => after(r,current) && approvedSame(r,current)));
+      if (!audit || !same(audit.resultado,'sem ressalvas')) {
+        if (audit) issues.push(material('Auditoria com ressalva: ' + (audit.resultado || 'não especificada'),current,audit));
+        else missing.push(item('Registrar auditoria da minuta vigente.',current));
+      } else done.push(item('Minuta auditada sem ressalvas pela advocacia.',current,audit));
+      if (approvals.every(Boolean) && (approvals[0].versão !== approvals[1].versão ||
+        (key(approvals[0]) && key(approvals[1]) && key(approvals[0]) !== key(approvals[1]))))
+        issues.push(material('Advocacia e cartório aprovaram versões diferentes.',...approvals));
+      for (const [i,role] of [a,c].entries()) {
+        if (!(approvals[i] && after(approvals[i],current) && approvedSame(approvals[i],current))) missing.push(item('Falta aprovação da versão vigente por ' + role + '.',current,approvals[i]));
+        else done.push(item('Versão aprovada por ' + role + '.',approvals[i]));
+      }
+      if (!missing.length && !issues.length) final = current;
+    }
+    push('Minutas auditadas e versão final',done,missing,issues);
+  }
+  {
+    const done = [], missing = [], issues = [];
+    const proposal = most(rows('proposta',c));
+    const when = dateTime(proposal?.horário);
+    if (when === null || !proposal.modalidade) missing.push(item('Identifique data, horário e modalidade propostos (DD/MM/AAAA HH:MM).',proposal));
+    else {
+      done.push(item(proposal.horário + ' · ' + proposal.modalidade + ' · prazo de confirmação: ' + (proposal.prazo || 'não informado'),proposal));
+      const confirms = [a,c].map(role => most(rows('confirmação',role).filter(r => after(r,proposal) && dateTime(r.horário) === when)));
+      for (const [i,role] of [a,c].entries()) {
+        if (!confirms[i]) missing.push(item('Falta confirmar o horário por ' + role + '.',proposal));
+        else done.push(item('Horário confirmado por ' + role + '.',confirms[i]));
+      }
+      const cutoff = dateTime(proposal.prazo) ?? (date(proposal.prazo) !== null ? date(proposal.prazo) + day - 1 : null);
+      if (proposal.prazo && cutoff === null) missing.push(item('Confirme o formato do prazo de confirmação.',proposal));
+      else if ((!confirms.every(Boolean) && cutoff !== null && cutoff < todayDay) ||
+        confirms.some(r => r && cutoff !== null && r.at > cutoff))
+        missing.push(item('Prazo de confirmação vencido; atualizar a proposta.',proposal,...confirms));
+      if (!final) missing.push(item('Vincular à minuta final aprovada pelas duas partes.',proposal));
+      else if (!approvedSame(proposal,final) || confirms.filter(Boolean).some(r => !approvedSame(r,final)))
+        issues.push(material('Arquivo do agendamento não corresponde à minuta final aprovada.',proposal,final,...confirms));
+    }
+    push('Agendamento da assinatura',done,missing,issues);
+  }
+  {
+    const total = steps.length;
+    const done = steps.filter(s => s.status === 'concluído');
+    const missing = steps.filter(s => s.status !== 'concluído');
+    push('Painel do advogado', [item(done.length + ' de ' + total + ' etapas concluídas antes da conferência da escritura.'),
+      ...done.map(s => item(s.label + ': concluído.'))],missing.flatMap(s => [...s.missing,...s.issues].map(i => ({...i,text:s.label + ': ' + i.text}))));
+  }
+  {
+    const done = [], missing = [], issues = [];
+    const deed = most(rows('escritura',c));
+    if (!deed || !verified(deed)) missing.push(item('Identifique e anexe a escritura ou o traslado recebido.',deed));
+    if (!final) missing.push(item('Aguarde uma minuta final auditada e aprovada pelas duas partes.'));
+    if (deed && verified(deed)) {
+      const data = {...extract(transcription(deed)).find(e => e.type === 'escritura'),...deed};
+      const finalData = final ? {...extract(transcription(final)).find(e => e.type === 'referência'),...final} : null;
+      const refs = rows('referência').filter(r => r.at <= deed.at && (!r.arquivo || verified(r)))
+        .map(r => ({...extract(transcription(r)).find(e => e.type === 'referência'),...r}));
+      for (const field of fields) {
+        if (!data[field]) { missing.push(item(field + ': falta transcrição conferida na escritura.',deed)); continue; }
+        if (field.startsWith('CPF') && !validCpf(data[field])) issues.push(material(field + ': dígitos verificadores inválidos.',deed));
+        const expected = [...(finalData?.[field] ? [{...final,[field]:finalData[field]}] : []),...refs.filter(r => r[field])];
+        if (final && !finalData?.[field]) missing.push(item(field + ': falta transcrição na minuta aprovada.',final));
+        if (!refs.some(r => r[field])) missing.push(item(field + ': falta fonte independente (documento ou mensagem).',deed));
+        if (!expected.length) { missing.push(item(field + ': falta fonte de comparação.',deed)); continue; }
+        if (normalize(field,data[field]) === null) { issues.push(material(field + ': formato inválido na escritura.',deed)); continue; }
+        for (const ref of expected) {
+          if (normalize(field,data[field]) !== normalize(field,ref[field])) issues.push(material(field + ': escritura “' + data[field] + '” ≠ referência “' + ref[field] + '”.',deed,ref));
+        }
+        if (!issues.some(i => i.text.startsWith(field + ':'))) done.push(item(field + ': sem divergência nas fontes registradas.',deed,...expected));
+      }
+      done.unshift(item('Conferência de ' + deed.arquivo + '; versão mais recente informada pelo cartório.',deed));
+    }
+    push('Escritura: inconsistências e erros materiais',done,missing,issues);
+  }
+  return {steps,final,summary:steps.map(s => s.label + ' — ' + s.status +
+    [...s.issues,...s.missing].map(i => '\n• ' + i.text).join('')).join('\n\n')};
 }

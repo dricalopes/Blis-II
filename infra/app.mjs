@@ -10,7 +10,7 @@ import { Effect, PolicyStatement } from 'aws-cdk-lib/aws-iam';
 import { CfnDelivery, CfnDeliveryDestination, CfnDeliverySource, LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs';
 import { CfnWebACL } from 'aws-cdk-lib/aws-wafv2';
 import { CfnBudget } from 'aws-cdk-lib/aws-budgets';
-import { scenes, firstBatch } from '../site/rules.mjs';
+import { parseChat } from '../site/import.mjs';
 
 const app = new App();
 const stack = new Stack(app, 'MinutaCertaDemo', { env: { account: process.env.CDK_DEFAULT_ACCOUNT, region:'us-east-1' } });
@@ -91,15 +91,11 @@ if (enableAi) {
   const profileId = 'us.' + modelId;
   const profileArn = stack.formatArn({service:'bedrock', resource:'inference-profile', resourceName:profileId,
     arnFormat:ArnFormat.SLASH_RESOURCE_NAME});
-  const fixtures = JSON.parse(readFileSync(path('site/docs/manifest.json'), 'utf8'));
-  const sceneBatches = scenes.map(([,last], i) => [...new Set([firstBatch[i] ?? last, last])]);
+  const sample = parseChat(readFileSync(path('site/whatsapp_demo.txt'), 'utf8'));
   const analysis = new LambdaFunction(stack, 'Analyze', {
     runtime:Runtime.PYTHON_3_12, handler:'index.handler',
     code:Code.fromInline(readFileSync(path('infra/handler.py'), 'utf8') +
-      '\nSCENES = ' + JSON.stringify(sceneBatches) +
-      '\nMESSAGES = ' + JSON.stringify(readFileSync(path('site/whatsapp_demo.txt'),'utf8').trim().split('\n')) +
-      '\nDOCUMENTS = ' + JSON.stringify(fixtures.map(doc => [doc.message, doc.name + ', p. ' + doc.page + ': matrícula ' + doc.number +
-        (doc.share ? ', partilha ' + doc.share : '')]))),
+      '\nMESSAGES = ' + JSON.stringify(sample.map(({author,text}) => author + ': ' + text.split('\n')[0]))),
     timeout:Duration.seconds(11), memorySize:128, reservedConcurrentExecutions:2,
     logGroup:logs('AnalyzeLogs'), environment:{MODEL_ID:profileId, PRESENTER_CODE_PARAMETER:presenterParameter}
   });

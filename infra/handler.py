@@ -47,20 +47,18 @@ def handler(event, _context):
         if event.get("isBase64Encoded") or not isinstance(raw, str) or len(raw.encode("utf-8")) > 128:
             return response(400, {"error": "Entrada inválida."})
         request = json.loads(raw)
-        if not isinstance(request, dict) or set(request) != {"scene", "count"}:
-            return response(400, {"error": "Informe a cena e a quantidade importada."})
-        scene, count = request["scene"], request["count"]
-        if type(scene) is not int or type(count) is not int or not 1 <= scene <= len(SCENES) or count not in SCENES[scene - 1]:
-            return response(400, {"error": "Cena inválida."})
+        if not isinstance(request, dict) or set(request) != {"sampleThrough"}:
+            return response(400, {"error": "Informe apenas o limite do exemplo fictício."})
+        count = request["sampleThrough"]
+        if type(count) is not int or not 1 <= count <= len(MESSAGES):
+            return response(400, {"error": "Limite inválido."})
     except (ValueError, TypeError):
         return response(400, {"error": "Entrada inválida."})
-    prompt = ("Em português brasileiro, resuma a última etapa jurídica deste caso inteiramente fictício em até duas frases. "
-              "Não recomende pagamentos nem afirme aprovação, envio, baixa ou registro a partir de suposição. "
-              "O resumo é consultivo e não muda o painel. Histórico disponível na cena:\n" + "\n".join(MESSAGES[:count]))
-    if count >= 11:
-        prompt += "\nConstatações extraídas dos PDFs já importados:\n" + "\n".join(
-            doc for first_count, doc in DOCUMENTS if first_count <= count
-        )
+    prompt = ("Em português brasileiro, extraia até dois fatos explícitos sobre documentos, orçamento, pagamentos, "
+              "minutas, assinatura ou escritura neste diálogo inteiramente fictício. Não faça inferências sobre "
+              "aprovação, pagamentos, correções ou assinaturas. Cite o número das mensagens que sustentam os fatos. "
+              "Resultado consultivo; não altera o painel.\n" +
+              "\n".join(f"#{i}: {message}" for i, message in enumerate(MESSAGES[:count], 1)))
     try:
         result = bedrock.invoke_model(modelId=os.environ["MODEL_ID"], contentType="application/json", body=json.dumps({
             "anthropic_version": "bedrock-2023-05-31", "max_tokens": 140, "temperature": 0,

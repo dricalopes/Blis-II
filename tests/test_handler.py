@@ -20,7 +20,6 @@ class HandlerTests(unittest.TestCase):
         clients = Mock(client=Mock(side_effect=lambda service, **_: self.clients[service]))
         with patch.dict(sys.modules, {"boto3": clients, "botocore.config": Mock()}):
             spec.loader.exec_module(self.module)
-        self.module.SCENES = [[2]]
         self.module.MESSAGES = ["Mensagem fictícia.", "Resposta fictícia."]
         self.environment = patch.dict(os.environ, {
             "PRESENTER_CODE_PARAMETER": "/test/code", "MODEL_ID": "test-model"
@@ -28,7 +27,7 @@ class HandlerTests(unittest.TestCase):
         self.environment.start()
         self.addCleanup(self.environment.stop)
 
-    def call(self, headers, body='{"scene":1,"count":2}', method="POST", path="/api/analisar"):
+    def call(self, headers, body='{"sampleThrough":2}', method="POST", path="/api/analisar"):
         return self.module.handler({
             "headers": headers, "body": body, "rawPath": path, "requestContext": {"http": {"method": method}}
         }, None)
@@ -63,6 +62,7 @@ class HandlerTests(unittest.TestCase):
         headers = {"x-demo-code": "test-presenter"}
         with patch.object(self.module.time, "monotonic", return_value=60):
             self.assertEqual(self.call(headers, "x" * 129)["statusCode"], 400)
+            self.assertEqual(self.call(headers, '{"sampleThrough":2,"chat":"privado"}')["statusCode"], 400)
             self.bedrock.invoke_model.assert_not_called()
             self.assertEqual(self.call(headers)["statusCode"], 200)
         self.ssm.get_parameter.assert_called_once_with(Name="/test/code", WithDecryption=True)

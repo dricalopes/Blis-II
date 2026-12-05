@@ -1,66 +1,113 @@
-import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createHash } from 'node:crypto';
-import { deadline, evaluate, firstBatch, scenes, parseChat } from '../site/rules.mjs';
+import test from 'node:test';
+import { attachment, parseChat, unpack } from '../site/import.mjs';
+import { evaluate, validCpf } from '../site/rules.mjs';
 
-const asset = path => readFileSync(new URL('../site/' + path, import.meta.url));
-const chat = parseChat(asset('whatsapp_demo.txt').toString());
-const docs = JSON.parse(asset('docs/manifest.json'));
-const hash = key => docs.find(doc => doc.key === key).hash;
-const approvals = new Set([hash('v2'), hash('v4')]);
-const run = (i, count = scenes[i][1], approved = approvals, today = scenes[i][2]) =>
-  evaluate(chat, docs, count, today, approved);
-
-const expected = ['Aguarda tabelionato','Documentos pendentes','Faltam dois documentos','Vence em 2 dias',
-  'Dossiê aceito','V2 aprovada internamente','V3 bloqueada','V4 revista e aprovada','Guia emitida',
-  'Aguarda confirmação','Horário proposto','Averbação pendente'];
-
-scenes.forEach(([name, count, today], index) => test(name, () => {
-  const state = run(index);
-  assert.equal(state.status, expected[index]);
-  assert.equal(state.chat.length, count);
-  assert(state.chat.every(message => message.day <= today));
-  assert(state.refs.every(ref => ref.startsWith('doc-') ?
-    state.documents.some(doc => 'doc-' + doc.key === ref) : state.chat.some(message => 'm' + message.id === ref)));
+const read = path => readFileSync(new URL('../site/' + path,import.meta.url));
+const sample = parseChat(read('whatsapp_demo.txt').toString());
+const files = await Promise.all(JSON.parse(read('docs/manifest.json')).map(async ({name,sha256}) => {
+  const f = await attachment(name,read('docs/' + name));
+  if (sha256) assert.equal(f.hash,sha256);
+  return f;
 }));
-test('Prazo rastreável, sem inventar data, e envio separado de aceite', () => {
-  assert.equal(run(3).delivery, 'Vence em 2 dias');
-  assert(run(3).refs.includes('m6'));
-  assert.equal(run(3, 22).chat.at(-1).id, 6);
-  assert.equal(deadline('2026-12-05'), 'sem prazo informado');
-  assert.equal(deadline('2026-12-05', '2026-12-07', {ambiguous:true}), 'prazo a confirmar');
-  assert.equal(deadline('2026-12-05', 'ambíguo'), 'prazo a confirmar');
-  assert.equal(run(4, 7).status, 'Aguarda aceite');
-  assert.equal(run(4, 7).delivery, null);
-  assert.equal(run(4).checklist.filter(item => item.state === 'Aceito').length, 5);
+const roles = {advogado:'Dra. Lima', cartório:'Cartório Exemplo'};
+const today = Date.UTC(2026,11,8);
+const run = (chat = sample, options = {}) => evaluate(chat,roles,files,{today,...options});
+const modify = (n,needle,value) => sample.map(m => m.id === n ? {...m,text:m.text.replace(needle,value)} : m);
+
+test('Android e iOS: metadados, mensagens multilinha, segundos, AM/PM, anexos e mensagens do sistema', () => {
+  assert.equal(sample.length,17);
+  assert.deepEqual(sample[8].files,['minuta-rascunho.pdf']);
+  const ios = parseChat('\u200e[01/12/26, 10:30:00 AM] Irene: Solicito envio dos documentos.\nSegunda linha\n[01/12/26, 2:01:15 PM] Ofício: <attached: 00001-doc.pdf>\n[01/12/26, 3:00:00 PM] Aviso do sistema');
+  assert.deepEqual(ios.map(m => [m.author,m.time,m.files]),[
+    ['Irene','01/12/26 10:30',[]],['Ofício','01/12/26 14:01',['00001-doc.pdf']],['','01/12/26 15:00',[]]
+  ]);
+  assert.match(ios[0].text,/Segunda linha/);
+  assert.match(evaluate(ios,{advogado:'Irene',cartório:'Ofício'}).summary,/falta resposta/);
 });
-test('Os PDFs têm hashes distintos e a aprovação não se transfere entre arquivos', () => {
-  assert.equal(new Set(docs.map(doc => doc.hash)).size, 4);
-  docs.forEach(doc => assert.equal(createHash('sha256').update(asset('docs/' + doc.file)).digest('hex'), doc.hash));
-  assert.equal(run(5, 10, new Set()).status, 'V2 aguarda aprovação');
-  assert(run(5).minutes[0].differences.every(item => !item.differs));
-  const v3 = run(6, firstBatch[6], new Set([hash('v2')]));
-  assert(!v3.chat.some(message => message.id === 12));
-  assert.equal(v3.minutes.at(-1).approved, false);
-  assert.equal(v3.minutes.at(-1).status, 'bloqueada');
-  assert.deepEqual(v3.minutes.at(-1).differences.map(({expected,actual,source,differs}) => [expected,actual,source,differs]),
-    [['50%/50%','60%/40%','m1',true],['12.345','12.354','doc-matricula',true]]);
-  assert.match(run(6).term, /prazo a confirmar/);
-  assert.equal(run(7, 14, new Set([hash('v2')])).status, 'V4 aguarda aprovação');
-  assert.equal(run(7, firstBatch[7], new Set([hash('v2')])).status, 'V4 aguarda aprovação');
-  assert.equal(run(7).minutes.at(-1).status, 'aprovada');
+
+test('Governança: a resposta da contraparte vincula duas fontes; compromisso não cumprido vence', () => {
+  const done = run().steps[0];
+  assert.equal(done.status,'concluído');
+  assert.deepEqual(done.done[1].evidence.map(e => e.message),[1,2]);
+  assert.match(run(sample.slice(0,4)).steps[0].missing[0].text,/vencido/);
 });
-test('MC-01: comprovante, baixa e assinatura têm fontes e prazos distintos', () => {
-  assert.deepEqual(run(8).guide, {id:'MC-01', due:'2026-12-14', receipt:false, cleared:false, alert:null});
-  assert.equal(run(8, 16, approvals, '2026-12-12').guide.alert, 'Vence em 2 dias');
-  assert.equal(run(9).guide.receipt, true);
-  assert.equal(run(9).guide.cleared, false);
-  assert.match(run(9).action, /confirm/);
-  assert.match(run(9).term, /Não recomendar novo pagamento/);
-  assert.equal(run(10).guide.cleared, true);
-  assert.equal(run(10).guide.alert, null);
-  assert.match(run(10).term, /14\/12, 17h/);
-  assert.equal(run(11, 21).status, 'Horário confirmado');
-  assert.match(run(11).points, /Ainda não há prova da averbação/);
+
+test('Documentos: envio não equivale a revisão, e a regra de atualização é ajustável', () => {
+  assert.equal(run().steps[1].status,'concluído');
+  assert.match(run(sample.slice(0,3)).steps[1].missing[0].text,/falta revisão/);
+  assert(run(sample,{rules:{matrícula:1}}).steps[1].missing.some(i => i.text.includes('desatualizado')));
+});
+
+test('Orçamento: cartório responde após receber valores e uma base divergente bloqueia', () => {
+  assert.equal(run().steps[2].status,'concluído');
+  assert.equal(run(modify(5,'base=200.000,00','base=300.000,00')).steps[2].status,'bloqueado');
+});
+
+test('Guias: duas guias, data de pagamento e baixa por guia são evidências distintas', () => {
+  assert.match(run(sample.slice(0,7)).steps[3].missing[0].text,/falta baixa/);
+  assert.match(run().steps[3].done[1].text,/03\/12\/2026 · no prazo/);
+  assert.equal(run(modify(7,'valor=200,00','valor=100,00')).steps[3].status,'bloqueado');
+});
+
+test('Minutas: compara conteúdo e não transfere aprovação para outro hash ou versão', () => {
+  const result = run();
+  assert.equal(result.final.versão,'V2');
+  assert(result.steps[4].done.some(i => i.text === 'Matrícula: 12.354 → 12.345'));
+  assert(result.steps[4].done.some(i => /SHA-256 [a-f0-9]{64}/.test(i.text)));
+  const mismatch = run(modify(12,'Aprovação: versão=V2','Aprovação: versão=V1'));
+  assert.equal(mismatch.steps[4].status,'bloqueado');
+  assert.equal(mismatch.final,null);
+});
+
+test('Agendamento: requer os dois aceites e a mesma versão aprovada', () => {
+  assert.match(run(sample.slice(0,14)).steps[5].missing[0].text,/cartório/);
+  assert.equal(run(modify(15,'versão=V2','versão=V1')).steps[5].status,'bloqueado');
+  assert.match(run(modify(13,'07/12/2026 14:30','31/12/2026 25:30')).steps[5].missing[0].text,/DD\/MM\/AAAA/);
+  assert(run(modify(13,'06/12/2026 17:00','04/12/2026 17:00')).steps[5].missing.some(i => /vencido/.test(i.text)));
+  assert.equal(run().steps[5].status,'concluído');
+});
+
+test('Painel: etapa concluída, pendências e resumo da escritura', () => {
+  const result = run(sample.slice(0,16));
+  assert.match(result.steps[6].done[0].text,/6 de 6/);
+  assert.match(result.summary,/Escritura: inconsistências e erros materiais — bloqueado/);
+  assert.match(run(sample.slice(0,7)).summary,/falta baixa/);
+});
+
+test('Escritura: matrícula incorreta tem evidência do PDF, minuta e registro; correção resolve', () => {
+  const blocked = run(sample.slice(0,16)).steps[7];
+  assert.equal(blocked.status,'bloqueado');
+  assert(blocked.issues.every(i => i.severity === 'material'));
+  assert.deepEqual(blocked.issues.flatMap(i => i.evidence.map(e => e.arquivo)),
+    ['escritura-recebida.pdf','minuta-revisada.pdf','escritura-recebida.pdf','matricula-demo.pdf']);
+  assert.equal(run().steps[7].status,'concluído');
+  assert(validCpf('529.982.247-25'));
+  assert(!validCpf('529.982.247-24'));
+  assert(!validCpf('111.111.111-11'));
+  const notes = {17:[{type:'escritura',arquivo:'escritura-corrigida.pdf','CPF 1':'529.982.247-24'}]};
+  assert(run(sample,{notes}).steps[7].issues.some(i => /dígitos verificadores/.test(i.text)));
+});
+
+test('ZIP com exportação e anexo armazenado: conteúdo mantém os bytes; ZIP inválido é rejeitado', async () => {
+  const entries = [['case/_chat.txt','[1/12/26, 09:01:00] Ana: Olá!'],['case/recibo.txt','dados fictícios']];
+  let offset = 0;
+  const headers = [], directory = [];
+  for (const [name,value] of entries) {
+    const filename = Buffer.from(name), data = Buffer.from(value);
+    const local = Buffer.alloc(30), central = Buffer.alloc(46);
+    local.writeUInt32LE(0x04034b50); local.writeUInt16LE(filename.length,26);
+    central.writeUInt32LE(0x02014b50); central.writeUInt32LE(data.length,20); central.writeUInt32LE(data.length,24);
+    central.writeUInt16LE(filename.length,28); central.writeUInt32LE(offset,42);
+    headers.push(local,filename,data); directory.push(central,filename);
+    offset += local.length + filename.length + data.length;
+  }
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50); end.writeUInt16LE(entries.length,8); end.writeUInt16LE(entries.length,10);
+  end.writeUInt32LE(offset,16);
+  const bundle = await unpack(new File([...headers,...directory,end],'case.zip'));
+  assert.equal(bundle.name,'_chat.txt');
+  assert.equal(new TextDecoder().decode(bundle.entries[0].bytes),'dados fictícios');
+  await assert.rejects(unpack(new File(['short'],'broken.zip')), /ZIP inválido/);
 });

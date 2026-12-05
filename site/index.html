@@ -1,39 +1,65 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#101d32">
-<title>Minuta Certa · DEMO-001</title>
-<link rel="stylesheet" href="style.css">
-<script type="module" src="app.mjs"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Minuta Certa · Governança de divórcios</title>
+  <meta name="description" content="Confira a jornada do divórcio consensual com evidências do WhatsApp.">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.mjs"></script>
 </head>
 <body>
-<header class="top"><a class="brand" href="./"><span class="mark" aria-hidden="true">M</span> Minuta Certa</a><span class="badge">HACKATHON · DADOS FICTÍCIOS</span><nav aria-label="Materiais"><a href="pitch.html">Pitch</a><a href="#governanca">Governança</a></nav></header>
-<main>
-<section class="hero">
-  <div><p class="eyebrow">OPERAÇÃO JURÍDICA / DEMO-001</p><h1>Da conversa à<br><em>averbação.</em></h1><p>Um painel de evidências para saber o que mudou, o que vence e o que falta comprovar.</p></div>
-  <div class="clock"><span class="eyebrow">RELÓGIO DA SIMULAÇÃO</span><strong id="clock">05/12/2026</strong><span>São Paulo · histórico importado em etapas</span></div>
-</section>
-<div class="workspace">
-  <aside class="card rail"><div class="eyebrow">ROTEIRO DA DEMONSTRAÇÃO</div><ol id="scenes"></ol><button id="reset" class="plain" type="button">↺ Reiniciar demonstração</button></aside>
-  <div class="content">
-    <section class="card panel" aria-labelledby="scene-title">
-      <div id="scene"></div>
-      <div class="controls"><button id="prev" type="button" class="secondary">← Voltar</button><button id="next" type="button">Importar próxima cena →</button></div>
+  <header><div class="shell"><a class="brand" href="./">Minuta <strong>Certa</strong></a><nav><a href="#privacidade">Privacidade</a><a href="pitch.html">Pitch</a></nav></div></header>
+  <main class="shell">
+    <section class="hero">
+      <p class="eyebrow">ADVOCACIA · CARTÓRIO · WHATSAPP</p>
+      <h1>Da conversa à <em>escritura conferida.</em></h1>
+      <p>Saiba o que foi concluído, o que falta e qual mensagem ou arquivo sustenta cada decisão.</p>
     </section>
-    <section class="card panel" id="finance" hidden aria-labelledby="finance-title"></section>
-    <section class="card panel" id="comparison" hidden aria-labelledby="comparison-title"></section>
-    <details class="card panel" id="checklist" hidden><summary>Checklist documental</summary><ul id="items"></ul></details>
-    <details class="card panel" id="sources" open><summary>Conversa sintética importada <span id="message-count"></span></summary><ol id="messages"></ol></details>
-    <section class="card panel ai"><div><p class="eyebrow">RECURSO OPCIONAL</p><h2>Leitura assistida por IA</h2><p>Gera um resumo da cena com dados sintéticos. Não altera estados, prazos ou aprovações.</p></div><button id="ai" type="button" class="secondary">Analisar com IA</button>
-      <form id="ai-code-form" autocomplete="off" hidden><label for="ai-code">Código do apresentador</label><div><input id="ai-code" type="password" required maxlength="128" aria-describedby="ai-result"> <button type="submit">Validar e analisar</button></div></form>
-      <p role="status" id="ai-result"></p>
+    <section class="panel" aria-labelledby="input-title">
+      <div class="heading"><div><p class="eyebrow">FONTE DO CASO</p><h2 id="input-title">Importar conversa</h2></div><span id="case" class="pill">Nenhuma conversa</span></div>
+      <p>Exporte a conversa do WhatsApp como TXT ou ZIP. Data no formato dia/mês/ano. Até 20 MB; arquivos ficam nesta aba.</p>
+      <div class="actions"><label class="button">Importar TXT ou ZIP<input id="import" type="file" accept=".txt,.zip" aria-label="Importar TXT ou ZIP"></label>
+        <button id="sample" type="button">Abrir exemplo DEMO-001</button><button id="clear" type="button" hidden>Limpar caso</button></div>
+      <p id="notice" role="status"></p>
+      <div id="setup" hidden>
+        <div class="fields"><label>Advocacia<select id="lawyer"></select></label><label>Cartório<select id="registry"></select></label>
+          <button id="confirm" type="button">Confirmar papéis</button>
+          <label class="button secondary">Adicionar anexos<input id="attachments" type="file" multiple aria-label="Adicionar anexos"></label>
+        </div>
+        <details id="settings"><summary>Data de avaliação e regras de atualização</summary>
+          <p>São critérios configuráveis do painel, não prazos legais. Para outros documentos, registre vigência ou adicione uma regra (ex.: RG e CPF=365).</p>
+          <div class="fields"><label>Data de avaliação<input type="date" id="today" required></label>
+            <label>Certidão de casamento (dias)<input id="marriage" type="number" min="0" max="36500" value="90"></label>
+            <label>Matrícula (dias)<input id="property" type="number" min="0" max="36500" value="30"></label></div>
+          <label>Outras regras, uma por linha<textarea id="other-rules" rows="2" placeholder="Documento=dias"></textarea></label>
+          <button id="apply-rules" type="button">Aplicar regras</button>
+        </details>
+      </div>
     </section>
-  </div>
-</div>
-<section class="card panel governance" id="governanca"><p class="eyebrow">GOVERNANÇA / LGPD</p><h2>Importação sintética. Nada é enviado.</h2><p>Não há WhatsApp ou OpenBot conectado, disparo de alertas externos, pagamento, assinatura nem dados pessoais reais. Este é um protótipo, não orientação jurídica ou financeira.</p><h3>Como uma integração real seria autorizada</h3><ol><li>O responsável aprova e registra host, número dedicado, modelo, operadores, remetentes e grupos, fontes de dados, destinatários, tipos de envio e retenção. Campos em branco significam não autorizado.</li><li>Em ambiente segregado, aplique identidade e acesso mínimos com controles de rede, leitura e saída; não confie só no prompt. Desligue scripts, uso do computador e conectores não autorizados. Avalie o risco do cliente não oficial e prefira um canal oficial aprovado.</li><li>Exija revisão humana nos envios sensíveis e ações externas. Antes de liberar, teste permissões, tentativas proibidas, reconexão e contenção; documente aprovador, responsáveis por incidentes e revisão.</li></ol></section>
-</main>
-<footer>Minuta Certa · DEMO-001 · demonstração fictícia</footer>
+    <section id="workspace" hidden>
+      <section class="panel sample-tools" id="sample-tools" hidden>
+        <label>Recorte do exemplo<select id="sample-stage"><option value="15">Antes da entrega da escritura</option><option value="16" selected>Escritura com erro material</option><option value="17">Com a escritura corrigida</option></select></label>
+        <button id="ai" type="button">Extrair pontos com IA (só exemplo)</button>
+        <label id="code-label" hidden>Código do apresentador<input id="code" type="password" maxlength="128" autocomplete="off"></label>
+        <p id="ai-result" role="status"></p>
+      </section>
+      <section aria-labelledby="dashboard-title"><div class="heading title-row"><div><p class="eyebrow">PAINEL DO ADVOGADO</p><h2 id="dashboard-title">Trilha até a assinatura</h2></div><span id="progress" class="pill"></span></div><div id="steps" class="cards"></div></section>
+      <section class="panel" id="summary-panel"><h2>Resumo para o advogado</h2>
+        <p>Confira o conteúdo antes de compartilhar. Envio via WhatsApp desativado.</p>
+        <label for="report" class="sr">Resumo copiável</label><textarea id="report" readonly rows="8"></textarea>
+        <button id="copy" type="button">Copiar resumo</button> <span id="copy-status" role="status"></span>
+      </section>
+      <section class="panel" id="audit"><h2>Trilha de auditoria</h2><p>Abra a mensagem original ou registre manualmente os dados que o painel não reconheceu. Use apenas fatos sustentados pela fonte e confira a transcrição dos anexos.</p>
+        <details id="register"><summary>Registrar evidência na mensagem</summary>
+          <div class="fields"><label>Mensagem <input id="message-id" type="number" min="1"></label><label>Tipo de registro<select id="kind"></select></label></div>
+          <div class="fields" id="record-fields"></div><button id="save" type="button">Registrar evidência</button> <span id="record-status" role="status"></span>
+          <ul id="records"></ul>
+        </details>
+        <details id="trail"><summary>Mensagens do WhatsApp e anexos</summary><ol id="messages"></ol></details>
+      </section>
+    </section>
+    <section class="panel" id="privacidade"><h2>Privacidade e limites</h2><p>Conversas e anexos importados são processados no navegador e apagados ao limpar ou fechar/recarregar a aba. Não conectamos um número, enviamos mensagens, pagamos guias ou assinamos. A IA opcional só usa o exemplo fictício. Este painel apoia a revisão humana e não substitui a conferência jurídica.</p></section>
+  </main>
 </body>
 </html>

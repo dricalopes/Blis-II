@@ -1,22 +1,58 @@
-[04/12/2026 09:00] Advogada: Olá! Divórcio consensual com um imóvel. As partes ajustaram 50% para cada uma. Podem enviar orçamento e lista de documentos?
-[04/12/2026 09:20] Tabelionato: Recebemos o pedido. Vou retornar com os documentos e a estimativa.
-[04/12/2026 14:10] Tabelionato: Estimativa: R$ 1.200,00. Envie certidão atualizada, RG/CPF e comprovantes de endereço de ambos, matrícula do imóvel e proposta de partilha.
-[05/12/2026 10:00] Advogada: Seguem certidão atualizada, RG/CPF de ambos, comprovante de endereço da Parte A e proposta de partilha.
-[05/12/2026 10:20] Tabelionato: Recebi. Ainda faltam o comprovante de endereço da Parte B e a matrícula atualizada.
-[05/12/2026 12:00] Tabelionato: Para seguirmos com a minuta, envie a matrícula e o comprovante da Parte B até 07/12/2026.
-[07/12/2026 09:00] Advogada: Enviei a matrícula nº 12.345 e o comprovante da Parte B.
-[07/12/2026 09:30] Tabelionato: Recebi e conferi os dois. O dossiê está completo. Envio a primeira minuta para conferência até 08/12.
-[08/12/2026 11:00] Tabelionato: Segue a minuta V2 para conferência.
-[08/12/2026 11:40] Advogada: Conferi a V2. A cláusula 4 traz 50% para cada parte e matrícula nº 12.345. Aprovo especificamente esse arquivo.
-[09/12/2026 10:00] Tabelionato: Reencaminho o arquivo final.pdf para seguir com o caso.
-[09/12/2026 10:25] Advogada: A V3 traz 60%/40% e nº 12.354. O correto é 50%/50% e nº 12.345. Podem corrigir e retornar até 10/12?
-[10/12/2026 09:30] Tabelionato: Segue a V4 corrigida: 50% para cada parte e matrícula nº 12.345.
-[10/12/2026 10:05] Advogada: Conferi e aprovei a V4 no painel. Podem confirmar o valor e enviar a guia oficial de emolumentos?
-[10/12/2026 14:00] Tabelionato: Segue Guia MC-01, emolumentos de R$ 1.200,00, vencimento em 14/12/2026.
-[10/12/2026 14:05] Advogada: Vou conferir o documento e orientar os clientes.
-[11/12/2026 15:30] Advogada: Recebi o comprovante de R$ 1.200,00 e o encaminhei. Podem confirmar a baixa da guia MC-01?
-[11/12/2026 15:45] Tabelionato: Anexo recebido. A confirmação ainda está em conferência.
-[14/12/2026 09:00] Tabelionato: Pagamento de R$ 1.200,00 confirmado na guia MC-01. Podemos marcar 15/12 às 10h. Confirmem até 14/12 às 17h.
-[14/12/2026 09:20] Advogada: Vou confirmar a disponibilidade das partes.
-[14/12/2026 11:30] Advogada: As partes confirmaram a assinatura presencial em 15/12 às 10h. O arquivo para assinatura corresponde à V4 aprovada.
-[15/12/2026 11:05] Tabelionato: Escritura assinada. Segue traslado para a averbação no Registro Civil.
+01/12/2026 09:00 - Dra. Lima: Olá! Podemos conferir a documentação do divórcio consensual?
+Solicitação: assunto=lista de documentos; prazo=02/12/2026
+01/12/2026 09:20 - Cartório Exemplo: Precisamos dos documentos de identidade, da certidão de casamento e da matrícula.
+Resposta: assunto=lista de documentos
+Exigência: documento=RG e CPF
+Exigência: documento=Certidão de casamento
+Exigência: documento=Matrícula
+Compromisso: assunto=retornar orçamento; prazo=03/12/2026
+01/12/2026 10:00 - Dra. Lima: Envio os documentos solicitados e a base da partilha de duzentos mil reais.
+Envio: documento=RG e CPF; emissão=30/11/2026; validade=31/12/2026; arquivo=identidades-demo.pdf
+Envio: documento=Certidão de casamento; emissão=30/11/2026; arquivo=certidao-demo.pdf
+Envio: documento=Matrícula; emissão=30/11/2026; arquivo=matricula-demo.pdf
+Partilha: base=200.000,00
+Referência: Partilha=50%/50%; Valor 1=100.000,00; Valor 2=100.000,00
+01/12/2026 10:15 - Dra. Lima: Revisei os três arquivos e confirmei os dados nos originais.
+Revisão: documento=RG e CPF; arquivo=identidades-demo.pdf
+Revisão: documento=Certidão de casamento; arquivo=certidao-demo.pdf
+Revisão: documento=Matrícula; arquivo=matricula-demo.pdf
+Referência: arquivo=identidades-demo.pdf
+Referência: arquivo=certidao-demo.pdf
+Referência: arquivo=matricula-demo.pdf
+02/12/2026 11:00 - Cartório Exemplo: Segue o orçamento de mil e duzentos reais sobre a base informada de duzentos mil.
+Orçamento: base=200.000,00; valor=1.200,00
+Cumprimento: assunto=retornar orçamento
+02/12/2026 14:00 - Cartório Exemplo: Envio as duas guias fictícias.
+Guia: id=MC-01; taxa=Emolumentos; valor=1.000,00; vencimento=08/12/2026; arquivo=guia-mc01.pdf
+Guia: id=MC-02; taxa=ISS fictício; valor=200,00; vencimento=09/12/2026; arquivo=guia-mc02.pdf
+03/12/2026 10:00 - Dra. Lima: Encaminho os comprovantes dos pagamentos de hoje.
+Comprovante: id=MC-01; valor=1.000,00; pagamento=03/12/2026; arquivo=recibo-mc01.pdf
+Comprovante: id=MC-02; valor=200,00; pagamento=03/12/2026; arquivo=recibo-mc02.pdf
+03/12/2026 14:00 - Cartório Exemplo: Confirmei a baixa das guias MC-01 e MC-02.
+Baixa: id=MC-01
+Baixa: id=MC-02
+04/12/2026 09:00 - Cartório Exemplo: Segue a primeira minuta.
+minuta-rascunho.pdf (arquivo anexado)
+Minuta: versão=V1; arquivo=minuta-rascunho.pdf
+04/12/2026 10:00 - Dra. Lima: Na V1 encontrei divergências na matrícula e na proporção da partilha.
+Auditoria: versão=V1; arquivo=minuta-rascunho.pdf; resultado=matrícula e partilha divergentes
+04/12/2026 11:00 - Cartório Exemplo: Corrigi os campos na V2.
+minuta-revisada.pdf (arquivo anexado)
+Minuta: versão=V2; arquivo=minuta-revisada.pdf
+04/12/2026 14:00 - Dra. Lima: Conferi os campos da V2 e aprovo este arquivo para assinatura.
+Auditoria: versão=V2; arquivo=minuta-revisada.pdf; resultado=sem ressalvas
+Aprovação: versão=V2; arquivo=minuta-revisada.pdf
+04/12/2026 15:00 - Cartório Exemplo: Também aprovo a V2 e proponho assinatura presencial.
+Aprovação: versão=V2; arquivo=minuta-revisada.pdf
+Proposta: horário=07/12/2026 14:30; modalidade=presencial; prazo=06/12/2026 17:00; versão=V2; arquivo=minuta-revisada.pdf
+Referência: Data da escritura=07/12/2026; Cartório=Cartório Exemplo
+05/12/2026 11:00 - Dra. Lima: Confirmo o horário presencial e a V2.
+Confirmação: horário=07/12/2026 14:30; versão=V2; arquivo=minuta-revisada.pdf
+05/12/2026 11:50 - Cartório Exemplo: Horário reservado para a V2.
+Confirmação: horário=07/12/2026 14:30; versão=V2; arquivo=minuta-revisada.pdf
+07/12/2026 16:00 - Cartório Exemplo: Encaminho a escritura para conferência.
+escritura-recebida.pdf (arquivo anexado)
+Escritura: arquivo=escritura-recebida.pdf
+08/12/2026 09:00 - Cartório Exemplo: Encaminho a escritura corrigida, em substituição ao arquivo anterior.
+escritura-corrigida.pdf (arquivo anexado)
+Escritura: arquivo=escritura-corrigida.pdf
