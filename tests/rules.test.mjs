@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { attachment, parseChat, unpack } from '../site/import.mjs';
-import { evaluate, validCpf } from '../site/rules.mjs';
+import { evaluate, retainNotesForUnchangedRoles, validCpf } from '../site/rules.mjs';
 
 const read = path => readFileSync(new URL('../site/' + path,import.meta.url));
 const sample = parseChat(read('whatsapp_demo.txt').toString());
@@ -32,6 +32,14 @@ test('Governança: a resposta da contraparte vincula duas fontes; compromisso n�
   assert.equal(done.status,'concluído');
   assert.deepEqual(done.done[1].evidence.map(e => e.message),[1,2]);
   assert.match(run(sample.slice(0,4)).steps[0].missing[0].text,/vencido/);
+});
+
+test('Corrigir um papel preserva os registros do participante cujo papel não mudou', () => {
+  const chat = parseChat('01/12/2026 09:00 - Ana: Documento enviado.\n01/12/2026 10:00 - Bruno: Recebido.\n01/12/2026 11:00 - Cartório: Recebido.');
+  const notes = {1:[{type:'envio',documento:'matrícula'}],2:[{type:'resposta',assunto:'matrícula'}]};
+  const before = {advogado:'Ana',cartório:'Bruno'};
+  assert.deepEqual(retainNotesForUnchangedRoles(chat,notes,before,{advogado:'Ana',cartório:'Cartório'}),{1:notes[1]});
+  assert.deepEqual(retainNotesForUnchangedRoles(chat,notes,before,{advogado:'Bruno',cartório:'Ana'}),{});
 });
 
 test('Documentos: envio não equivale a revisão, e a regra de atualização é ajustável', () => {

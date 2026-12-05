@@ -71,6 +71,12 @@ const same = (a,b) => Boolean(a && b && fold(a) === fold(b));
 const most = rows => rows.at(-1);
 const after = (next, previous) => next.at > previous.at || (next.at === previous.at && next.message >= previous.message);
 
+export function retainNotesForUnchangedRoles(messages, notes, previous, next) {
+  const unchanged = new Set(Object.keys(previous).filter(role => previous[role] === next[role]).map(role => previous[role]));
+  return Object.fromEntries(messages.filter(m => unchanged.has(m.author) && Object.hasOwn(notes,m.id))
+    .map(m => [m.id,notes[m.id]]));
+}
+
 function dateTime(value) {
   const match = value?.match(/^(\d{1,2}\/\d{1,2}\/\d{2,4}) (\d{1,2}):(\d{2})$/);
   if (!match) return null;

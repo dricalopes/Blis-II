@@ -1,5 +1,5 @@
 import { attachment, parseChat, unpack } from './import.mjs';
-import { defaults, evaluate, types } from './rules.mjs';
+import { defaults, evaluate, retainNotesForUnchangedRoles, types } from './rules.mjs';
 
 const $ = id => document.getElementById(id);
 const el = (tag, text, className) => Object.assign(document.createElement(tag), {textContent:text ?? '', className:className ?? ''});
@@ -59,7 +59,8 @@ function confirmRoles() {
     notice('Escolha dois participantes diferentes.');
     return;
   }
-  if (activeRoles && (activeRoles.advogado !== chosen.advogado || activeRoles.cartório !== chosen.cartório)) notes = {};
+  if (activeRoles && (activeRoles.advogado !== chosen.advogado || activeRoles.cartório !== chosen.cartório))
+    notes = retainNotesForUnchangedRoles(messages,notes,activeRoles,chosen);
   activeRoles = chosen;
   $('workspace').hidden = false;
   $('sample-tools').hidden = !sample;
