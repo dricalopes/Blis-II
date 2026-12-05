@@ -269,7 +269,7 @@ export function evaluate(messages, roles, files = [], options = {}) {
     if (deed && verified(deed)) {
       const data = {...extract(transcription(deed)).find(e => e.type === 'escritura'),...deed};
       const finalData = final ? {...extract(transcription(final)).find(e => e.type === 'referência'),...final} : null;
-      const refs = rows('referência').filter(r => r.at <= deed.at && (!r.arquivo || verified(r)))
+      const refs = rows('referência').filter(r => !r.arquivo || verified(r))
         .map(r => ({...extract(transcription(r)).find(e => e.type === 'referência'),...r}));
       for (const field of fields) {
         if (!data[field]) { missing.push(item(field + ': falta transcrição conferida na escritura.',deed)); continue; }

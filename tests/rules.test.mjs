@@ -125,6 +125,17 @@ test('Percentuais de partilha são comparados pelo valor, na ordem das partes', 
   assert(run(sample,{notes}).steps[7].issues.some(i => i.text.startsWith('Partilha:')));
 });
 
+test('Escritura aceita fonte independente registrada após sua entrega', () => {
+  const chat = modify(13,'; Cartório=Cartório Exemplo','');
+  assert(run(chat).steps[7].missing.some(i => i.text.startsWith('Cartório: falta fonte independente')));
+  const afterDelivery = parseChat('09/12/2026 09:00 - Dra. Lima: Confirmo o cartório na certidão.')[0];
+  const source = {...afterDelivery,id:18};
+  const notes = {18:[{type:'referência',Cartório:'Cartório Exemplo'}]};
+  const step = run([...chat,source],{notes}).steps[7];
+  assert.equal(step.status,'concluído');
+  assert(step.done.find(i => i.text.startsWith('Cartório:')).evidence.some(e => e.message === 18));
+});
+
 test('ZIP com exportação e anexo armazenado: conteúdo mantém os bytes; ZIP inválido é rejeitado', async () => {
   const entries = [['case/_chat.txt','[1/12/26, 09:01:00] Ana: Olá!'],['case/recibo.txt','dados fictícios']];
   let offset = 0;
