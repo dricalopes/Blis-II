@@ -57,7 +57,11 @@ function normalize(field, value) {
   if (field.startsWith('CPF') || field === 'Matrícula') return value.replace(/[.\-\s]/g,'');
   if (field.startsWith('Valor')) return amount(value);
   if (field.startsWith('Data')) return date(value);
-  if (field === 'Partilha') return value.replace(/[\s%]/g,'').replaceAll(',','.');
+  if (field === 'Partilha') {
+    const parts = value.split('/').map(part => part.trim().match(/^(\d+)(?:[.,](\d+))?\s*%?$/));
+    return parts.every(Boolean) ? parts.map(([,whole,fraction = '']) =>
+      whole.replace(/^0+(?=\d)/,'') + '.' + fraction.replace(/0+$/,'')).join('/') : null;
+  }
   return fold(value).replace(/\s+/g,' ');
 }
 

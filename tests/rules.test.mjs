@@ -118,6 +118,13 @@ test('Complementar campos da escritura mantém o PDF e não mistura arquivos dis
   assert.equal(replaced.issues[0].evidence[0].arquivo,'escritura-recebida.pdf');
 });
 
+test('Percentuais de partilha são comparados pelo valor, na ordem das partes', () => {
+  const notes = {17:[{type:'escritura',Partilha:'50,00%/50,00%'}]};
+  assert.equal(run(sample,{notes}).steps[7].status,'concluído');
+  notes[17][0].Partilha = '50,01%/49,99%';
+  assert(run(sample,{notes}).steps[7].issues.some(i => i.text.startsWith('Partilha:')));
+});
+
 test('ZIP com exportação e anexo armazenado: conteúdo mantém os bytes; ZIP inválido é rejeitado', async () => {
   const entries = [['case/_chat.txt','[1/12/26, 09:01:00] Ana: Olá!'],['case/recibo.txt','dados fictícios']];
   let offset = 0;
