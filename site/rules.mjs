@@ -256,7 +256,10 @@ export function evaluate(messages, roles, files = [], options = {}) {
   }
   {
     const done = [], missing = [], issues = [];
-    const deed = most(rows('escritura',c));
+    const deed = rows('escritura',c).reduce((previous,current) =>
+      previous?.message === current.message && (!previous.arquivo || !current.arquivo || previous.arquivo === current.arquivo)
+        ? {...previous,...current,arquivo:current.arquivo || previous.arquivo}
+        : current,null);
     if (!deed || !verified(deed)) missing.push(item('Identifique e anexe a escritura ou o traslado recebido.',deed));
     if (!final) missing.push(item('Aguarde uma minuta final auditada e aprovada pelas duas partes.'));
     if (deed && verified(deed)) {

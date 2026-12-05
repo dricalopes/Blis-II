@@ -106,6 +106,18 @@ test('Escritura: matrícula incorreta tem evidência do PDF, minuta e registro; 
   assert(run(sample,{notes}).steps[7].issues.some(i => /dígitos verificadores/.test(i.text)));
 });
 
+test('Complementar campos da escritura mantém o PDF e não mistura arquivos distintos', () => {
+  const notes = {17:[{type:'escritura',Cartório:'Cartório Exemplo'}]};
+  const step = run(sample,{notes}).steps[7];
+  assert.equal(step.status,'concluído');
+  assert.equal(step.done[0].evidence[0].arquivo,'escritura-corrigida.pdf');
+
+  notes[17].push({type:'escritura',Matrícula:'12.345'}, {type:'escritura',arquivo:'escritura-recebida.pdf'});
+  const replaced = run(sample,{notes}).steps[7];
+  assert.equal(replaced.status,'bloqueado');
+  assert.equal(replaced.issues[0].evidence[0].arquivo,'escritura-recebida.pdf');
+});
+
 test('ZIP com exportação e anexo armazenado: conteúdo mantém os bytes; ZIP inválido é rejeitado', async () => {
   const entries = [['case/_chat.txt','[1/12/26, 09:01:00] Ana: Olá!'],['case/recibo.txt','dados fictícios']];
   let offset = 0;
