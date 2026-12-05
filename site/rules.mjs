@@ -24,14 +24,14 @@ export function extract(text) {
     const values = {};
     let previous;
     for (const value of line.slice(separator + 1).split(';')) {
-      if (previous === 'Partilha' && percentage.test(value.trim())) {
-        values.Partilha += ';' + value.trim();
-        continue;
-      }
       const at = value.indexOf('=');
-      const key = types[type].find(key => fold(key) === fold(value.slice(0, at)));
-      if (at > 0 && key) values[key] = value.slice(at + 1).trim();
-      previous = key;
+      const key = at > 0 && types[type].find(key => fold(key) === fold(value.slice(0, at)));
+      if (key) {
+        values[key] = value.slice(at + 1).trim();
+        previous = key;
+      } else if (previous === 'Partilha') {
+        values.Partilha += ';' + value.trim();
+      }
     }
     return Object.values(values).some(Boolean) ? [{type,...values}] : [];
   });
@@ -66,9 +66,12 @@ function normalize(field, value) {
   if (field.startsWith('Valor')) return amount(value);
   if (field.startsWith('Data')) return date(value);
   if (field === 'Partilha') {
-    const parts = value.split(/[/;x×]|\be\b/i).map(part => part.trim().match(percentage));
-    return parts.every(Boolean) ? parts.map(([,whole,fraction = '']) =>
-      whole.replace(/^0+(?=\d)/,'') + '.' + fraction.replace(/0+$/,'')).join('/') : null;
+    const parts = value.trim().replace(/[.!?]+$/,'').split(/[/;x×]|\be\b/i).map(part => part.trim().match(percentage));
+    if (!parts.every(Boolean)) return null;
+    const shares = parts.map(([,whole,fraction = '']) => [whole.replace(/^0+(?=\d)/,''),fraction.replace(/0+$/,'')]);
+    const scale = shares.reduce((max,[,fraction]) => Math.max(max,fraction.length),0);
+    const total = shares.reduce((sum,[whole,fraction]) => sum + BigInt(whole + fraction.padEnd(scale,'0')),0n);
+    return total === 100n * 10n ** BigInt(scale) ? shares.map(share => share.join('.')).join('/') : null;
   }
   return fold(value).replace(/\s+/g,' ');
 }
@@ -213,7 +216,8 @@ export function evaluate(messages, roles, files = [], options = {}) {
       if (i < versions.length - 1 && audited?.resultado) done.push(item(v.versão + ': auditoria anterior — ' + audited.resultado + '.',v,audited));
       if (!i) continue;
       const before = versions[i-1], was = declarations(before), now = declarations(v);
-      const changes = fields.filter(field => was[field] && now[field] && normalize(field,was[field]) !== normalize(field,now[field]));
+      const comparable = (field,value) => normalize(field,value) ?? (field === 'Partilha' ? value : null);
+      const changes = fields.filter(field => was[field] && now[field] && comparable(field,was[field]) !== comparable(field,now[field]));
       for (const field of changes) done.push(item(field + ': ' + was[field] + ' → ' + now[field],before,v));
     }
     const current = most(versions);
@@ -292,9 +296,15 @@ export function evaluate(messages, roles, files = [], options = {}) {
         const expected = [...(finalData?.[field] ? [{...final,[field]:finalData[field]}] : []),...refs.filter(r => r[field])];
         if (comparableFinal && !finalData?.[field]) missing.push(item(field + ': falta transcrição na minuta aprovada.',final));
         if (!refs.some(r => r[field])) missing.push(item(field + ': falta fonte independente (documento ou mensagem).',deed));
-        if (!expected.length) { missing.push(item(field + ': falta fonte de comparação.',deed)); continue; }
+        if (!expected.length) missing.push(item(field + ': falta fonte de comparação.',deed));
+        if (!expected.length && field !== 'Partilha') continue;
         const actual = normalize(field,data[field]);
-        if (actual === null) { issues.push(material(field + ': formato inválido na escritura.',deed)); continue; }
+        if (actual === null) {
+          issues.push(material(field === 'Partilha' ? 'Partilha: informe percentuais válidos que somem 100%.' :
+            field + ': formato inválido na escritura.',deed));
+          continue;
+        }
+        if (!expected.length) continue;
         const differences = new Map();
         for (const ref of expected) {
           const value = normalize(field,ref[field]);

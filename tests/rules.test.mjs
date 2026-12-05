@@ -148,6 +148,17 @@ test('Partilha aceita e, x, × e ponto e vírgula, inclusive na transcrição es
     .some(i => i.text.startsWith('Partilha:') && i.text.includes('≠')));
 });
 
+test('Partilha preserva parcelas com pontuação e bloqueia totais incorretos ou tokens inválidos', () => {
+  const deed = Partilha => modify(17,'Escritura: arquivo=escritura-corrigida.pdf',
+    'Escritura: Partilha=' + Partilha + '; arquivo=escritura-corrigida.pdf');
+  assert.equal(run(deed('50%; 50%.')).steps[7].status,'concluído');
+  for (const input of ['50%; 50%; 10%.','50%; 50%; inválido.','50%; ; 50%.','50%; 49,999999999999999999%.']) {
+    const step = run(deed(input)).steps[7];
+    assert.equal(step.status,'bloqueado',input);
+    assert(step.issues.some(i => i.text === 'Partilha: informe percentuais válidos que somem 100%.'));
+  }
+});
+
 test('Escritura aceita fonte independente registrada após sua entrega', () => {
   const chat = modify(13,'; Cartório=Cartório Exemplo','');
   assert(run(chat).steps[7].missing.some(i => i.text.startsWith('Cartório: falta fonte independente')));
