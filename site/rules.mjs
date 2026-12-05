@@ -264,18 +264,25 @@ export function evaluate(messages, roles, files = [], options = {}) {
       previous?.message === current.message && (!previous.arquivo || !current.arquivo || previous.arquivo === current.arquivo)
         ? {...previous,...current,arquivo:current.arquivo || previous.arquivo}
         : current,null);
-    if (!deed || !verified(deed)) missing.push(item('Identifique e anexe a escritura ou o traslado recebido.',deed));
+    const deedFile = verified(deed);
+    if (!deedFile) missing.push(item('Identifique e anexe a escritura ou o traslado recebido.',deed));
     if (!final) missing.push(item('Aguarde uma minuta final auditada e aprovada pelas duas partes.'));
-    if (deed && verified(deed)) {
+    if (deedFile) {
+      const sameDeed = source => source.name === deedFile.name || source.hash === deedFile.hash;
+      const comparableFinal = final && !sameDeed(verified(final));
+      if (final && !comparableFinal) missing.push(item('A minuta final não pode ser o mesmo arquivo da escritura.',deed,final));
       const data = {...extract(transcription(deed)).find(e => e.type === 'escritura'),...deed};
-      const finalData = final ? {...extract(transcription(final)).find(e => e.type === 'referência'),...final} : null;
-      const refs = rows('referência').filter(r => !r.arquivo || verified(r))
-        .map(r => ({...extract(transcription(r)).find(e => e.type === 'referência'),...r}));
+      const finalData = comparableFinal ? {...extract(transcription(final)).find(e => e.type === 'referência'),...final} : null;
+      const refs = rows('referência').filter(r => {
+        if (!r.arquivo) return true;
+        const source = verified(r);
+        return source && !sameDeed(source);
+      }).map(r => ({...extract(transcription(r)).find(e => e.type === 'referência'),...r}));
       for (const field of fields) {
         if (!data[field]) { missing.push(item(field + ': falta transcrição conferida na escritura.',deed)); continue; }
         if (field.startsWith('CPF') && !validCpf(data[field])) issues.push(material(field + ': dígitos verificadores inválidos.',deed));
         const expected = [...(finalData?.[field] ? [{...final,[field]:finalData[field]}] : []),...refs.filter(r => r[field])];
-        if (final && !finalData?.[field]) missing.push(item(field + ': falta transcrição na minuta aprovada.',final));
+        if (comparableFinal && !finalData?.[field]) missing.push(item(field + ': falta transcrição na minuta aprovada.',final));
         if (!refs.some(r => r[field])) missing.push(item(field + ': falta fonte independente (documento ou mensagem).',deed));
         if (!expected.length) { missing.push(item(field + ': falta fonte de comparação.',deed)); continue; }
         if (normalize(field,data[field]) === null) { issues.push(material(field + ': formato inválido na escritura.',deed)); continue; }

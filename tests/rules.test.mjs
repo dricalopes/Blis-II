@@ -136,6 +136,27 @@ test('Escritura aceita fonte independente registrada após sua entrega', () => {
   assert(step.done.find(i => i.text.startsWith('Cartório:')).evidence.some(e => e.message === 18));
 });
 
+test('Escritura não serve de fonte independente, mesmo se for reenviada com outro nome', () => {
+  const chat = modify(13,'; Cartório=Cartório Exemplo','');
+  const source = {...parseChat('09/12/2026 09:00 - Dra. Lima: Reenvio a escritura.')[0],id:18};
+  const deed = files.find(f => f.name === 'escritura-corrigida.pdf');
+  const renamed = {...deed,name:'reenvio.pdf'};
+  for (const arquivo of [deed.name,renamed.name]) {
+    const notes = {18:[{type:'referência',arquivo,Cartório:'Cartório Exemplo'}]};
+    const step = evaluate([...chat,source],roles,[...files,renamed],{today,notes}).steps[7];
+    assert.equal(step.status,'em andamento');
+    assert(step.missing.some(i => i.text.startsWith('Cartório: falta fonte independente')));
+  }
+});
+
+test('Escritura não é comparada com uma minuta aprovada que tem os mesmos bytes', () => {
+  const deed = files.find(f => f.name === 'escritura-corrigida.pdf');
+  const inputs = files.map(f => f.name === 'minuta-revisada.pdf' ? {...deed,name:f.name} : f);
+  const step = evaluate(sample,roles,inputs,{today}).steps[7];
+  assert.equal(step.status,'em andamento');
+  assert(step.missing.some(i => i.text === 'A minuta final não pode ser o mesmo arquivo da escritura.'));
+});
+
 test('ZIP com exportação e anexo armazenado: conteúdo mantém os bytes; ZIP inválido é rejeitado', async () => {
   const entries = [['case/_chat.txt','[1/12/26, 09:01:00] Ana: Olá!'],['case/recibo.txt','dados fictícios']];
   let offset = 0;
