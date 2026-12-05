@@ -53,6 +53,14 @@ test('Orçamento: cartório responde após receber valores e uma base divergente
   assert.equal(run(modify(5,'base=200.000,00','base=300.000,00')).steps[2].status,'bloqueado');
 });
 
+test('Registrar percentuais de partilha não apaga a base reconhecida na mesma mensagem', () => {
+  const chat = modify(3,sample[2].text,'O valor total da partilha é R$ 200.000,00.');
+  const notes = {3:[{type:'referência',Partilha:'50%/50%'}]};
+  assert.equal(run(chat,{notes}).steps[2].status,'concluído');
+  notes[3].push({type:'partilha',base:'300.000,00'});
+  assert.equal(run(chat,{notes}).steps[2].status,'bloqueado');
+});
+
 test('Guias: duas guias, data de pagamento e baixa por guia são evidências distintas', () => {
   assert.match(run(sample.slice(0,7)).steps[3].missing[0].text,/falta baixa/);
   assert.match(run().steps[3].done[1].text,/03\/12\/2026 · no prazo/);

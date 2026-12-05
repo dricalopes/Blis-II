@@ -93,9 +93,9 @@ export function evaluate(messages, roles, files = [], options = {}) {
   const evidence = messages.flatMap(m => {
     const role = roles.advogado === m.author ? a : roles.cartório === m.author ? c : '';
     if (!role || !m.author) return [];
-    const notes = (options.notes ?? {})[m.id];
-    const tagged = extract(m.text);
-    return [...tagged, ...(!tagged.length && !notes?.length ? suggestions(m) : []), ...(notes ?? [])]
+    const recorded = [...extract(m.text), ...(options.notes?.[m.id] ?? [])];
+    const inferred = suggestions(m).filter(s => !recorded.some(r => r.type === s.type));
+    return [...inferred, ...recorded]
       .map(row => ({...row,message:m.id,role,at:m.at}));
   }).sort((x,y) => x.at - y.at || x.message - y.message);
   const rows = (type,role) => evidence.filter(e => e.type === type && (!role || role === e.role));
