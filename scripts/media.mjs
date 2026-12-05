@@ -72,20 +72,31 @@ try {
     await page.locator('.status').waitFor();
     assert.equal(await page.locator('.status').innerText(), text.toUpperCase());
   };
-  const shot = async (name, narration, focus = '#scene', margin = 100) => {
-    await page.locator(focus).evaluate((el, offset) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - offset), margin);
+  const shot = async (name, narration, focus = '#scene', margin = 100, view = page) => {
+    await view.locator(focus).evaluate((el, offset) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - offset), margin);
     const still = dir + '/' + name + '.png';
-    await page.screenshot({path:still});
+    await view.screenshot({path:still});
     chapters.push({still, narration});
+  };
+  const openEvidence = async link => {
+    assert.equal(await link.getAttribute('target'), '_blank');
+    assert.equal(await link.getAttribute('rel'), 'noopener');
+    const origin = page.url();
+    const [tab] = await Promise.all([page.waitForEvent('popup'), link.click()]);
+    assert.equal(page.url(), origin);
+    return tab;
   };
   await page.goto(url);
   await status('Aguarda tabelionato');
   await shot('01-abertura', 'Imagine acompanhar um divórcio consensual por mensagens. Qual prazo exige ação? Qual versão foi aprovada? O Minuta Certa organiza essas evidências, sem substituir a decisão da advogada. O caso exibido é inteiramente fictício.', '.hero', 90);
   await next(); await next(); await next();
   await status('Vence em 2 dias');
-  await page.locator('#scene a[href="#m6"]').click();
-  assert.equal(await page.locator(':focus').getAttribute('id'), 'm6');
-  await shot('02-prazo', 'No relógio da demonstração é cinco de dezembro. O alerta mostra que faltam dois dias. Ao abrir a mensagem exata, vemos que matrícula e comprovante de endereço vencem em sete de dezembro. Sem uma data expressa, o painel não inventa prazo.', '#scene', 30);
+  await shot('02-prazo', 'No relógio da demonstração é cinco de dezembro. O alerta mostra que faltam dois dias. Sem uma data expressa, o painel não inventa prazo.', '#scene', 30);
+  const messageTab = await openEvidence(page.locator('#scene a[href="?mensagem=6"]'));
+  assert.match(await messageTab.locator('#m6').innerText(), /até 07\/12\/2026/);
+  await shot('02b-mensagem', 'A fonte abre em outra aba. A mensagem confirma que a matrícula e o comprovante de endereço vencem em sete de dezembro.', 'main', 90, messageTab);
+  await messageTab.close();
+  await status('Vence em 2 dias');
   await next();
   await status('Aguarda aceite');
   await shot('03-envio', 'Entrou a prova de envio. O alerta de entrega fecha, mas o painel ainda aguarda aceite. Importar um arquivo, registrar o envio e obter a conferência do tabelionato não são a mesma coisa.');
@@ -96,15 +107,24 @@ try {
   assert.match(await page.locator('#doc-v2 a').first().getAttribute('href'), /minuta-v2.pdf#page=2$/);
   await shot('04-v2', 'A cláusula quatro, na página dois da versão dois, confere com o acordo e com a matrícula da página um. O registro de aprovação foi feito no painel e pertence só a este arquivo. O identificador permite verificar exatamente qual versão foi conferida.', '#comparison', 115);
   await next();
+  await page.reload();
   await status('V3 bloqueada');
   assert.equal(await page.locator('#m12').count(), 0);
+  assert.match(await page.locator('#doc-v2').innerText(), /Minuta V2 · aprovada/);
   assert.equal(await page.locator('#comparison td.error').count(), 2);
   assert.match(await page.locator('#comparison td.error').first().innerText(), /60%\/40%/);
   await shot('05-v3', 'Pausa. Só chegou a mensagem de envio. Antes de a advogada apontar o erro, a comparação já mostra sessenta por quarenta no lugar de cinquenta por cinquenta. A matrícula também mudou. Final ponto PDF é só o nome do arquivo. A aprovação anterior não vale para essa versão.', '#comparison', 470);
-  const pageLinks = await page.locator('#comparison td.error a').evaluateAll(links => links.map(link => link.href));
-  assert(pageLinks.every(link => link.endsWith('final.pdf#page=2')));
-  assert((await page.request.get(pageLinks[0])).ok());
-  await next(); await next();
+  const pdfTab = await openEvidence(page.locator('#comparison td.error a').first());
+  await pdfTab.waitForURL(url => url.pathname.endsWith('/final.pdf') && url.hash === '#page=2');
+  await pdfTab.close();
+  await status('V3 bloqueada');
+  await next();
+  await page.goto(url + '/pitch.html');
+  await page.goBack();
+  await status('V3 bloqueada');
+  assert.match(await page.locator('#m12').innerText(), /A V3 traz/);
+  assert.match(await page.locator('#doc-v2').innerText(), /Minuta V2 · aprovada/);
+  await next();
   await status('V4 aguarda aprovação');
   await page.locator('#approve').click();
   await status('V4 revista e aprovada');
@@ -129,9 +149,17 @@ try {
   }
   await shot('11-governanca', 'A demonstração usa apenas uma conversa sintética, sem número conectado. Na AWS, o painel é entregue por CloudFront e S3 privado. A leitura opcional por inteligência artificial não muda as regras. O Minuta Certa ajuda a decidir com evidências, não no escuro.', '#governanca', 100);
 
-  await exportPitch(page);
+  await page.locator('#reset').click();
+  await page.reload();
+  await status('Aguarda tabelionato');
+  assert.equal(await page.locator('#messages li').count(), 2);
+  assert(await page.locator('[data-step="6"]').isDisabled());
+  for (let i = 0; i < 6; i++) await next();
+  await status('V2 aguarda aprovação');
+
+  if (!process.argv.includes('--video-only')) await exportPitch(page);
   assert.deepEqual(errors, []);
-  console.log('Navegador: prazo, fontes, V2/V3/V4, guia, baixa, agenda, averbação e pitch verificados.');
+  console.log('Navegador: prazo, arquivos e mensagens em novas abas, progresso após recarga e Voltar, reinício, baixa e averbação verificados.');
 } finally {
   await browser?.close();
   server?.kill();

@@ -12,10 +12,13 @@ python3 -m http.server 8765 --directory site
 
 Abra [o painel](http://localhost:8765/) ou [o pitch](http://localhost:8765/pitch.html). Importe as cenas com o botão principal. Em V2 e V4 é necessário aprovar o arquivo no painel. Na V3, abra as fontes antes de importar a próxima mensagem.
 
+As fontes abrem em outra aba. Recarregar ou voltar na aba do painel mantém a cena, as mensagens importadas e as aprovações da sessão; **Reiniciar demonstração** limpa esse progresso.
+
 - [Roteiro da demo](docs/roteiro.md) e [roteiro falado do pitch (4 min)](docs/pitch-roteiro.md).
 - [Pitch em HTML](site/pitch.html), [PDF](site/docs/minuta-certa-pitch.pdf), [vídeo narrado](site/docs/minuta-certa-demo.mp4) e [legendas](site/docs/minuta-certa-demo.srt).
 - `npm run docs` recria PDFs fictícios e o manifesto com SHA-256. `npm run media` recria o material de apresentação a partir da aplicação via Playwright, Chrome, Python, curl, FFmpeg/ffprobe e síntese de voz em pt-BR (com rede; transmite apenas a narração fictícia). Defina `CHROME_BIN` se o executável do Chrome não estiver no PATH. Use `DEMO_URL=http://127.0.0.1:8765` para apontar a uma instância existente em vez de iniciar outra.
 - `npm run media -- --pitch-only` exporta só o PDF, sem refazer o vídeo. Os links do PDF são relativos à pasta `docs/` do site por padrão; para distribuí-lo separadamente, exporte com `PUBLIC_URL=https://seu-dominio.example npm run media -- --pitch-only`.
+- `npm run media -- --video-only` verifica o fluxo no navegador e atualiza o vídeo e as legendas sem exportar o pitch.
 
 ## Arquitetura AWS (us-east-1)
 

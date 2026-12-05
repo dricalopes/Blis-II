@@ -4,6 +4,7 @@ const $ = id => document.getElementById(id);
 const esc = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[char]));
 const approvals = new Set();
 const completed = new Set();
+const progressKey = 'minuta-certa:demo-001:v1';
 let index = 0;
 let frontier = 0;
 let state;
@@ -11,15 +12,40 @@ let docs;
 let messages;
 let aiRequest = 0;
 
-function refs(ids) {
-  return '<div class="refs" aria-label="Fontes">' + ids.map(id => {
-    const doc = docs.find(item => 'doc-' + item.key === id);
-    return '<a href="#' + id + '">' + (doc ? esc(doc.name) + ' · p. ' + doc.page : 'Mensagem ' + id.slice(1)) + '</a>';
-  }).join('') + '</div>';
+function evidenceLink(href, label) {
+  return '<a href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(label) + '</a>';
 }
-function go(step) {
+const messageLink = (id, label) => evidenceLink('?mensagem=' + id, label);
+const documentLink = (doc, label) => evidenceLink('docs/' + doc.file + '#page=' + doc.page, label);
+
+function referenceLink(id, label) {
+  const doc = docs.find(item => 'doc-' + item.key === id);
+  return doc ? documentLink(doc, label ?? doc.name + ' · p. ' + doc.page) : messageLink(id.slice(1), label ?? 'Mensagem ' + id.slice(1));
+}
+function refs(ids) {
+  return '<div class="refs" aria-label="Fontes">' + ids.map(id => referenceLink(id)).join('') + '</div>';
+}
+function restoreProgress() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(progressKey));
+    const valid = step => Number.isInteger(step) && step >= 0 && step < scenes.length;
+    if (!saved || !valid(saved.index) || !valid(saved.frontier) || saved.index > saved.frontier ||
+      !Array.isArray(saved.completed) || !Array.isArray(saved.approvals)) return;
+    index = saved.index;
+    frontier = saved.frontier;
+    saved.completed.filter(step => valid(step) && step <= frontier && firstBatch[step]).forEach(step => completed.add(step));
+    saved.approvals.filter(hash => docs.some(doc => doc.key !== 'matricula' && doc.hash === hash)).forEach(hash => approvals.add(hash));
+  } catch {}
+}
+function saveProgress() {
+  try {
+    sessionStorage.setItem(progressKey, JSON.stringify({index, frontier, completed:[...completed], approvals:[...approvals]}));
+  } catch {}
+}
+function go(step, save = true) {
   index = step;
   frontier = Math.max(frontier, index);
+  if (save) saveProgress();
   aiRequest++;
   $('ai-result').textContent = '';
   $('ai').disabled = false;
@@ -46,12 +72,24 @@ function render() {
   $('next').textContent = approvalMissing ? 'Aprove o arquivo abaixo para avançar' :
     paused ? 'Importar mensagem seguinte →' : index === scenes.length - 1 ? 'Fim da demonstração' : 'Importar próxima cena →';
   $('checklist').hidden = !state.checklist.length;
-  $('items').innerHTML = state.checklist.map(({name, state: label, source}) => '<li>' + esc(name) + ' — <a href="#m' + source + '">' + esc(label) + '</a></li>').join('');
+  $('items').innerHTML = state.checklist.map(({name, state: label, source}) => '<li>' + esc(name) + ' — ' + messageLink(source, label) + '</li>').join('');
   $('message-count').textContent = '· ' + state.chat.length + (state.chat.length === 1 ? ' mensagem' : ' mensagens');
-  $('messages').innerHTML = state.chat.map(({id, day, time, author, body}) => '<li id="m' + id + '" tabindex="-1"><span class="meta">#' +
-    id + ' · ' + dayPt(day) + ' ' + time + ' · <strong>' + esc(author) + '</strong></span><p>' + esc(body) + '</p></li>').join('');
+  $('messages').innerHTML = state.chat.map(message => '<li id="m' + message.id + '">' + messageBody(message) + '</li>').join('');
   renderDocs();
   renderFinance();
+}
+function messageBody({id, day, time, author, body}) {
+  return '<span class="meta">#' + id + ' · ' + dayPt(day) + ' ' + time + ' · <strong>' + esc(author) +
+    '</strong></span><p>' + esc(body) + '</p>';
+}
+function renderMessageSource(id) {
+  const message = messages.find(item => String(item.id) === id);
+  document.title = 'Mensagem de origem · Minuta Certa';
+  document.querySelector('main').innerHTML = '<section class="card panel" aria-labelledby="source-title"><p class="eyebrow">' +
+    'DEMO-001 / CONVERSA SINTÉTICA</p><h1 id="source-title">Mensagem de origem</h1>' +
+    (message ? '<blockquote id="m' + message.id + '">' + messageBody(message) + '</blockquote>' : '<p>Mensagem não encontrada.</p>') +
+    '<p class="meta">O painel permanece aberto na aba de origem.</p></section>';
+  document.querySelector('.top a[href="#governanca"]').href = './#governanca';
 }
 function renderDocs() {
   $('comparison').hidden = !state.documents.length;
@@ -61,31 +99,29 @@ function renderDocs() {
   const columns = latest && latest !== basis ? [basis, latest] : [latest].filter(Boolean);
   const table = latest ? '<div class="table-wrap"><table><caption>Cláusula 4, página 2 · comparação com o acordo e a matrícula</caption>' +
     '<thead><tr><th>Campo</th><th>Valor de referência</th>' + columns.map(doc => '<th>' + esc(doc.name) + '</th>').join('') + '</tr></thead><tbody>' +
-    latest.differences.map((item, i) => '<tr><th scope="row">' + item.field + '</th><td><a href="#' + item.source + '">' + esc(item.expected) +
-      '</a></td>' + columns.map(doc => '<td' + (doc.differences[i].differs ? ' class="error"' : '') + '><a href="docs/' + doc.file +
-      '#page=' + doc.page + '" target="_blank" rel="noopener">' + esc(doc.differences[i].actual) + '</a>' +
+    latest.differences.map((item, i) => '<tr><th scope="row">' + item.field + '</th><td>' + referenceLink(item.source, item.expected) + '</td>' +
+      columns.map(doc => '<td' + (doc.differences[i].differs ? ' class="error"' : '') + '>' + documentLink(doc, doc.differences[i].actual) +
       (doc.differences[i].differs ? ' · diverge' : '') + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>' : '';
   const documentList = state.documents.map(doc => {
     const record = state.minutes.find(item => item.key === doc.key);
     return '<div class="doc" id="doc-' + doc.key + '"><strong>' + esc(doc.name) + '</strong>' + (record ? ' · ' + esc(record.status) : '') +
-      '<p><a target="_blank" rel="noopener" href="docs/' + doc.file + '#page=' + doc.page +
-      '">Abrir PDF na p. ' + doc.page + '</a> · <a href="#m' + doc.message + '">Mensagem de origem #' + doc.message +
-      '</a></p><code>SHA-256 ' + doc.hash + '</code></div>';
+      '<p>' + documentLink(doc, 'Abrir PDF na p. ' + doc.page) + ' · ' + messageLink(doc.message, 'Mensagem de origem #' + doc.message) +
+      '</p><code>SHA-256 ' + doc.hash + '</code></div>';
   }).join('');
   $('comparison').innerHTML = '<p class="eyebrow">CONFERÊNCIA DE ARQUIVOS</p><h2 id="comparison-title">Versões e evidências</h2>' + table + documentList +
     (latest?.status === 'aguarda aprovação' ? '<button id="approve" type="button">Aprovar este arquivo (' + esc(latest.key.toUpperCase()) +
       ')</button>' : '');
-  $('approve')?.addEventListener('click', () => { approvals.add(latest.hash); render(); $('next').focus(); });
+  $('approve')?.addEventListener('click', () => { approvals.add(latest.hash); saveProgress(); render(); $('next').focus(); });
 }
 function renderFinance() {
   const {guide} = state;
   $('finance').hidden = !guide;
   if (!guide) return;
   $('finance').innerHTML = '<p class="eyebrow">EMOLUMENTOS FICTÍCIOS</p><h2 id="finance-title">Guia ' + esc(guide.id) +
-    ' · R$ 1.200,00</h2><p><a href="#m15">Vencimento da guia: ' + dayPt(guide.due) + '</a>' +
+    ' · R$ 1.200,00</h2><p>' + messageLink(15, 'Vencimento da guia: ' + dayPt(guide.due)) +
     (guide.alert ? ' · ' + esc(guide.alert) : '') + '</p><p>Comprovante: ' +
-    (guide.receipt ? '<a href="#m17">recebido</a>' : 'não recebido') + ' · Baixa: ' +
-    (guide.cleared ? '<a href="#m19">confirmada pelo tabelionato</a>' : 'não confirmada') + '</p>';
+    (guide.receipt ? messageLink(17, 'recebido') : 'não recebido') + ' · Baixa: ' +
+    (guide.cleared ? messageLink(19, 'confirmada pelo tabelionato') : 'não confirmada') + '</p>';
 }
 
 async function analyze() {
@@ -109,10 +145,16 @@ async function analyze() {
   }
 }
 async function init() {
-  const [chat, manifest] = await Promise.all(['whatsapp_demo.txt', 'docs/manifest.json'].map(path => fetch(path)));
-  if (!chat.ok || !manifest.ok) throw new Error('Fontes indisponíveis');
+  const source = new URLSearchParams(location.search).get('mensagem');
+  const [chat, manifest] = await Promise.all([fetch('whatsapp_demo.txt'), source === null ? fetch('docs/manifest.json') : null]);
+  if (!chat.ok || (manifest && !manifest.ok)) throw new Error('Fontes indisponíveis');
   messages = parseChat(await chat.text());
+  if (source !== null) {
+    renderMessageSource(source);
+    return;
+  }
   docs = await manifest.json();
+  restoreProgress();
   $('scenes').addEventListener('click', event => {
     const button = event.target.closest('button[data-step]');
     if (button && !button.disabled) go(Number(button.dataset.step));
@@ -124,15 +166,15 @@ async function init() {
       go(index);
     } else go(index + 1);
   });
-  $('reset').addEventListener('click', () => { approvals.clear(); completed.clear(); frontier = 0; go(0); window.scrollTo(0, 0); });
-  $('ai').addEventListener('click', analyze);
-  document.querySelector('main').addEventListener('click', event => {
-    const anchor = event.target.closest('a[href^="#m"]');
-    if (anchor && /^#m\d+$/.test(anchor.hash)) {
-      $('sources').open = true;
-      document.getElementById(anchor.hash.slice(1))?.focus();
-    }
+  $('reset').addEventListener('click', () => {
+    try { sessionStorage.removeItem(progressKey); } catch {}
+    approvals.clear();
+    completed.clear();
+    frontier = 0;
+    go(0, false);
+    window.scrollTo(0, 0);
   });
+  $('ai').addEventListener('click', analyze);
   render();
 }
 init().catch(() => { $('scene').textContent = 'Não foi possível abrir as fontes da demonstração. Use um servidor HTTP local.'; });

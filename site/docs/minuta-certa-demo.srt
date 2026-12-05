@@ -11,117 +11,121 @@ foi aprovada? O Minuta Certa organiza essas evidências, sem substituir a decis�
 advogada. O caso exibido é inteiramente fictício.
 
 4
-00:00:21,693 --> 00:00:29,407
-No relógio da demonstração é cinco de dezembro. O alerta mostra que faltam dois dias. Ao
+00:00:21,693 --> 00:00:29,536
+No relógio da demonstração é cinco de dezembro. O alerta mostra que faltam dois dias. Sem
 
 5
-00:00:29,407 --> 00:00:37,293
-abrir a mensagem exata, vemos que matrícula e comprovante de endereço vencem em sete de
+00:00:29,536 --> 00:00:34,014
+uma data expressa, o painel não inventa prazo.
 
 6
-00:00:37,293 --> 00:00:43,186
-dezembro. Sem uma data expressa, o painel não inventa prazo.
+00:00:35,114 --> 00:00:42,507
+A fonte abre em outra aba. A mensagem confirma que a matrícula e o comprovante de endereço
 
 7
-00:00:44,293 --> 00:00:52,479
-Entrou a prova de envio. O alerta de entrega fecha, mas o painel ainda aguarda aceite.
+00:00:42,507 --> 00:00:45,078
+vencem em sete de dezembro.
 
 8
-00:00:52,479 --> 00:01:00,279
-Importar um arquivo, registrar o envio e obter a conferência do tabelionato não são a mesma
+00:00:46,181 --> 00:00:54,367
+Entrou a prova de envio. O alerta de entrega fecha, mas o painel ainda aguarda aceite.
 
 9
-00:01:00,279 --> 00:01:01,179
-coisa.
+00:00:54,367 --> 00:01:02,167
+Importar um arquivo, registrar o envio e obter a conferência do tabelionato não são a mesma
 
 10
-00:01:02,293 --> 00:01:10,543
-A cláusula quatro, na página dois da versão dois, confere com o acordo e com a matrícula da
+00:01:02,167 --> 00:01:03,067
+coisa.
 
 11
-00:01:10,543 --> 00:01:18,300
-página um. O registro de aprovação foi feito no painel e pertence só a este arquivo. O
+00:01:04,181 --> 00:01:12,431
+A cláusula quatro, na página dois da versão dois, confere com o acordo e com a matrícula da
 
 12
-00:01:18,300 --> 00:01:24,107
-identificador permite verificar exatamente qual versão foi conferida.
+00:01:12,431 --> 00:01:20,188
+página um. O registro de aprovação foi feito no painel e pertence só a este arquivo. O
 
 13
-00:01:25,227 --> 00:01:33,734
-Pausa. Só chegou a mensagem de envio. Antes de a advogada apontar o erro, a comparação já
+00:01:20,188 --> 00:01:25,995
+identificador permite verificar exatamente qual versão foi conferida.
 
 14
-00:01:33,734 --> 00:01:40,784
-mostra sessenta por quarenta no lugar de cinquenta por cinquenta. A matrícula também mudou.
+00:01:27,115 --> 00:01:35,622
+Pausa. Só chegou a mensagem de envio. Antes de a advogada apontar o erro, a comparação já
 
 15
-00:01:40,784 --> 00:01:48,648
-Final ponto PDF é só o nome do arquivo. A aprovação anterior não vale para essa versão.
+00:01:35,622 --> 00:01:42,672
+mostra sessenta por quarenta no lugar de cinquenta por cinquenta. A matrícula também mudou.
 
 16
-00:01:49,761 --> 00:01:58,740
-Na versão quatro, os dois campos voltam ao acordado. Mesmo assim, a versão corrigida só muda
+00:01:42,672 --> 00:01:50,536
+Final ponto PDF é só o nome do arquivo. A aprovação anterior não vale para essa versão.
 
 17
-00:01:58,740 --> 00:02:07,247
-de estado após novo aceite explícito. Feita a revisão, o próximo passo é aguardar e conferir
+00:01:51,649 --> 00:02:00,628
+Na versão quatro, os dois campos voltam ao acordado. Mesmo assim, a versão corrigida só muda
 
 18
-00:02:07,247 --> 00:02:08,918
-a guia oficial.
+00:02:00,628 --> 00:02:09,135
+de estado após novo aceite explícito. Feita a revisão, o próximo passo é aguardar e conferir
 
 19
-00:02:10,028 --> 00:02:18,192
-A guia eme cê zero um tem vencimento próprio. O valor de mil e duzentos reais é fictício. A
+00:02:09,135 --> 00:02:10,806
+a guia oficial.
 
 20
-00:02:18,192 --> 00:02:25,392
-estimativa inicial não era uma guia. Nesta demonstração não é feito nenhum pagamento.
+00:02:11,916 --> 00:02:20,080
+A guia eme cê zero um tem vencimento próprio. O valor de mil e duzentos reais é fictício. A
 
 21
-00:02:26,495 --> 00:02:35,002
-O comprovante foi recebido, mas não é baixa. O vencimento continua visível. Agora a próxima
+00:02:20,080 --> 00:02:27,280
+estimativa inicial não era uma guia. Nesta demonstração não é feito nenhum pagamento.
 
 22
-00:02:35,002 --> 00:02:42,374
-ação é conferir se o comprovante corresponde à guia e cobrar a confirmação, em vez de
+00:02:28,383 --> 00:02:36,890
+O comprovante foi recebido, mas não é baixa. O vencimento continua visível. Agora a próxima
 
 23
-00:02:42,374 --> 00:02:44,859
-recomendar outro pagamento.
+00:02:36,890 --> 00:02:44,262
+ação é conferir se o comprovante corresponde à guia e cobrar a confirmação, em vez de
 
 24
-00:02:45,962 --> 00:02:54,191
-Com a baixa confirmada pelo tabelionato, aparece a oferta de horário. Responder até as
+00:02:44,262 --> 00:02:46,747
+recomendar outro pagamento.
 
 25
-00:02:54,191 --> 00:03:02,419
-dezessete horas é um novo prazo, independente do vencimento da guia. A assinatura ainda
+00:02:47,850 --> 00:02:56,079
+Com a baixa confirmada pelo tabelionato, aparece a oferta de horário. Responder até as
 
 26
-00:03:02,419 --> 00:03:04,648
-precisa ser confirmada.
+00:02:56,079 --> 00:03:04,307
+dezessete horas é um novo prazo, independente do vencimento da guia. A assinatura ainda
 
 27
-00:03:05,762 --> 00:03:12,598
-O horário foi aceito. O tabelionato informa que a escritura foi assinada e remete o
+00:03:04,307 --> 00:03:06,536
+precisa ser confirmada.
 
 28
-00:03:12,598 --> 00:03:21,641
-traslado. Ainda falta comprovar a averbação. No Minuta Certa, assinar e averbar são etapas
+00:03:07,650 --> 00:03:14,486
+O horário foi aceito. O tabelionato informa que a escritura foi assinada e remete o
 
 29
-00:03:21,641 --> 00:03:27,491
-distintas, e cada estado tem uma fonte que pode ser aberta.
+00:03:14,486 --> 00:03:23,529
+traslado. Ainda falta comprovar a averbação. No Minuta Certa, assinar e averbar são etapas
 
 30
-00:03:28,591 --> 00:03:38,062
-A demonstração usa apenas uma conversa sintética, sem número conectado. Na AWS, o painel é
+00:03:23,529 --> 00:03:29,379
+distintas, e cada estado tem uma fonte que pode ser aberta.
 
 31
-00:03:38,062 --> 00:03:46,227
-entregue por CloudFront e S3 privado. A leitura opcional por inteligência artificial não
+00:03:30,479 --> 00:03:39,950
+A demonstração usa apenas uma conversa sintética, sem número conectado. Na AWS, o painel é
 
 32
-00:03:46,227 --> 00:03:53,534
+00:03:39,950 --> 00:03:48,115
+entregue por CloudFront e S3 privado. A leitura opcional por inteligência artificial não
+
+33
+00:03:48,115 --> 00:03:55,422
 muda as regras. O Minuta Certa ajuda a decidir com evidências, não no escuro.
