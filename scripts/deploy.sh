@@ -21,9 +21,16 @@ fi
 
 ai="${ENABLE_AI:-false}"
 waf="${ENABLE_WAF:-true}"
+kms_key="${PRESENTER_CODE_KMS_KEY_ARN:-}"
 if [[ "$ai" != true && "$ai" != false ]]; then echo 'ENABLE_AI deve ser true ou false.' >&2; exit 1; fi
 if [[ "$waf" != true && "$waf" != false ]]; then echo 'ENABLE_WAF deve ser true ou false.' >&2; exit 1; fi
+cdk_context=(-c enableAi="$ai" -c enableWaf="$waf")
 if [[ "$ai" == true ]]; then
+  key_option=()
+  if [[ -n "$kms_key" ]]; then
+    key_option=(--key-id "$kms_key")
+    cdk_context+=(-c presenterCodeKmsKeyArn="$kms_key")
+  fi
   parameter=/minuta-certa/demo/presenter-code
   if result=$(aws ssm get-parameter --name "$parameter" --query 'Parameter.Type' --output text 2>&1); then
     if [[ "$result" != SecureString ]]; then
@@ -37,7 +44,7 @@ if [[ "$ai" == true ]]; then
     fi
     presenter_code=$(python3 -c 'import secrets; print(secrets.token_hex(24))')
     printf '{"Name":"%s","Type":"SecureString","Value":"%s","Tier":"Standard"}' "$parameter" "$presenter_code" |
-      aws ssm put-parameter --cli-input-json file:///dev/stdin >/dev/null
+      aws ssm put-parameter --cli-input-json file:///dev/stdin "${key_option[@]}" >/dev/null
     printf 'Código do apresentador (guarde em local seguro): %s\n' "$presenter_code" > /dev/tty
     unset presenter_code
   else
@@ -46,7 +53,7 @@ if [[ "$ai" == true ]]; then
   fi
 fi
 if [[ "${1:-}" == --bootstrap ]]; then npx --no-install cdk bootstrap; fi
-npx --no-install cdk deploy -c enableAi="$ai" -c enableWaf="$waf" --outputs-file cdk.out/outputs.json
+npx --no-install cdk deploy "${cdk_context[@]}" --outputs-file cdk.out/outputs.json
 
 output() {
   node -e 'const fs = require("node:fs"); const s = JSON.parse(fs.readFileSync("cdk.out/outputs.json")); console.log(s.MinutaCertaDemo[process.argv[1]] ?? "")' "$1"

@@ -81,6 +81,12 @@ new CfnDelivery(stack, 'AccessLogDelivery', {deliverySourceName:source.ref, deli
 
 if (enableAi) {
   const presenterParameter = '/minuta-certa/demo/presenter-code';
+  const presenterParameterArn = stack.formatArn({service:'ssm', resource:'parameter',
+    resourceName:presenterParameter.slice(1), arnFormat:ArnFormat.SLASH_RESOURCE_NAME});
+  const presenterKeyArn = app.node.tryGetContext('presenterCodeKmsKeyArn');
+  if (presenterKeyArn !== undefined && !/^arn:aws:kms:us-east-1:\d{12}:key\/(?:[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}|mrk-[a-f0-9]{32})$/.test(presenterKeyArn)) {
+    throw new Error('presenterCodeKmsKeyArn deve ser o ARN de uma chave KMS em us-east-1 (não um alias).');
+  }
   const modelId = 'anthropic.claude-haiku-4-5-20251001-v1:0';
   const profileId = 'us.' + modelId;
   const profileArn = stack.formatArn({service:'bedrock', resource:'inference-profile', resourceName:profileId,
@@ -97,9 +103,14 @@ if (enableAi) {
     timeout:Duration.seconds(11), memorySize:128, reservedConcurrentExecutions:2,
     logGroup:logs('AnalyzeLogs'), environment:{MODEL_ID:profileId, PRESENTER_CODE_PARAMETER:presenterParameter}
   });
-  analysis.addToRolePolicy(new PolicyStatement({actions:['ssm:GetParameter'],
-    resources:[stack.formatArn({service:'ssm', resource:'parameter', resourceName:presenterParameter.slice(1),
-      arnFormat:ArnFormat.SLASH_RESOURCE_NAME})]}));
+  analysis.addToRolePolicy(new PolicyStatement({actions:['ssm:GetParameter'], resources:[presenterParameterArn]}));
+  if (presenterKeyArn) {
+    analysis.addToRolePolicy(new PolicyStatement({actions:['kms:Decrypt'], resources:[presenterKeyArn],
+      conditions:{StringEquals:{
+        'kms:ViaService':`ssm.${stack.region}.${stack.urlSuffix}`,
+        'kms:EncryptionContext:PARAMETER_ARN':presenterParameterArn
+      }}}));
+  }
   analysis.addToRolePolicy(new PolicyStatement({effect:Effect.ALLOW, actions:['bedrock:InvokeModel'],
     resources:[profileArn]}));
   analysis.addToRolePolicy(new PolicyStatement({effect:Effect.ALLOW, actions:['bedrock:InvokeModel'],
