@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test",
+    "test": "node --test && python3 -m unittest discover -s tests -p 'test_*.py'",
     "synth": "cdk synth",
     "docs": "python3 scripts/documents.py",
     "media": "node scripts/media.mjs"

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+set +x
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -19,18 +20,41 @@ if ! aws sts get-caller-identity >/dev/null; then
 fi
 
 ai="${ENABLE_AI:-false}"
+waf="${ENABLE_WAF:-true}"
 if [[ "$ai" != true && "$ai" != false ]]; then echo 'ENABLE_AI deve ser true ou false.' >&2; exit 1; fi
+if [[ "$waf" != true && "$waf" != false ]]; then echo 'ENABLE_WAF deve ser true ou false.' >&2; exit 1; fi
+if [[ "$ai" == true ]]; then
+  parameter=/minuta-certa/demo/presenter-code
+  if result=$(aws ssm get-parameter --name "$parameter" --query 'Parameter.Type' --output text 2>&1); then
+    if [[ "$result" != SecureString ]]; then
+      printf 'O parâmetro %s deve ser SecureString.\n' "$parameter" >&2
+      exit 1
+    fi
+  elif [[ "$result" == *'(ParameterNotFound)'* ]]; then
+    if [[ ! -t 1 ]] || ! { : > /dev/tty; } 2>/dev/null; then
+      printf 'Crie %s no SSM como SecureString por canal seguro ou execute a primeira implantação em um terminal privado.\n' "$parameter" >&2
+      exit 1
+    fi
+    presenter_code=$(python3 -c 'import secrets; print(secrets.token_hex(24))')
+    printf '{"Name":"%s","Type":"SecureString","Value":"%s","Tier":"Standard"}' "$parameter" "$presenter_code" |
+      aws ssm put-parameter --cli-input-json file:///dev/stdin >/dev/null
+    printf 'Código do apresentador (guarde em local seguro): %s\n' "$presenter_code" > /dev/tty
+    unset presenter_code
+  else
+    printf '%s\n' "$result" >&2
+    exit 1
+  fi
+fi
 if [[ "${1:-}" == --bootstrap ]]; then npx --no-install cdk bootstrap; fi
-npx --no-install cdk deploy -c enableAi="$ai" --outputs-file cdk.out/outputs.json
+npx --no-install cdk deploy -c enableAi="$ai" -c enableWaf="$waf" --outputs-file cdk.out/outputs.json
 
 output() {
   node -e 'const fs = require("node:fs"); const s = JSON.parse(fs.readFileSync("cdk.out/outputs.json")); console.log(s.MinutaCertaDemo[process.argv[1]] ?? "")' "$1"
 }
 
 bucket=$(output BucketName)
-export ANALYSIS_URL=$(output AnalysisUrl)
 mkdir -p cdk.out/publish
-node -e 'require("node:fs").writeFileSync("cdk.out/publish/api-config.js", "export const api = " + JSON.stringify(process.env.ANALYSIS_URL || null) + ";\n")'
+printf 'export const enabled = %s;\n' "$ai" > cdk.out/publish/api-config.js
 aws s3 sync site/ "s3://$bucket/" --exclude api-config.js --exclude '*.mjs' --no-progress
 aws s3 sync site/ "s3://$bucket/" --exclude '*' --include '*.mjs' --no-guess-mime-type --content-type text/javascript --no-progress
 aws s3 cp cdk.out/publish/api-config.js "s3://$bucket/api-config.js" --content-type text/javascript --no-progress

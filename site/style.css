@@ -67,6 +67,8 @@ td.error{color:#8c2916;font-weight:780;background:#fff1e9}
 .doc code{overflow-wrap:anywhere;color:var(--muted);font-size:.75rem}
 .doc p,.ai p{margin:.3rem 0}
 .ai{display:flex;align-items:start;flex-wrap:wrap;gap:.5rem 1rem;justify-content:space-between}
+#ai-code-form{display:grid;gap:.35rem;flex:0 0 100%}
+#ai-code{font:inherit;max-width:100%;padding:.55rem;border:1px solid var(--line);border-radius:.5rem}
 #ai-result{flex:0 0 100%;color:var(--teal)}
 #ai-result:empty{display:none}
 .governance{margin-top:1.5rem}

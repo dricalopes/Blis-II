@@ -5,6 +5,7 @@ const esc = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;', '<
 const approvals = new Set();
 const completed = new Set();
 const progressKey = 'minuta-certa:demo-001:v1';
+const presenterCodeKey = 'minuta-certa:presenter-code';
 let index = 0;
 let frontier = 0;
 let state;
@@ -49,6 +50,8 @@ function go(step, save = true) {
   aiRequest++;
   $('ai-result').textContent = '';
   $('ai').disabled = false;
+  $('ai-code-form').hidden = true;
+  $('ai-code').value = '';
   render();
 }
 function render() {
@@ -124,20 +127,50 @@ function renderFinance() {
     (guide.cleared ? messageLink(19, 'confirmada pelo tabelionato') : 'não confirmada') + '</p>';
 }
 
-async function analyze() {
+function showCodeForm(message) {
+  $('ai-result').textContent = message;
+  $('ai-code-form').hidden = false;
+  $('ai-code').focus();
+}
+
+function storePresenterCode(code) {
+  try {
+    if (code) sessionStorage.setItem(presenterCodeKey, code);
+    else sessionStorage.removeItem(presenterCodeKey);
+  } catch {}
+}
+
+async function analyze(submittedCode) {
   const token = ++aiRequest;
   const local = 'Simulação (sem Amazon Bedrock): ' + state.points;
   $('ai').disabled = true;
   $('ai-result').textContent = 'Consultando…';
   try {
-    const { api } = await import('./api-config.js');
-    if (!api) throw new Error('Análise remota não configurada');
-    const response = await fetch(api, {method:'POST', headers:{'Content-Type':'application/json'},
+    const { enabled } = await import('./api-config.js');
+    if (token !== aiRequest) return;
+    if (enabled !== true) throw new Error('Análise remota não configurada');
+    let code = submittedCode;
+    try { code ??= sessionStorage.getItem(presenterCodeKey); } catch {}
+    if (!code) {
+      showCodeForm('Digite o código do apresentador para usar o Amazon Bedrock.');
+      return;
+    }
+    $('ai-code-form').hidden = true;
+    const response = await fetch('/api/analisar', {method:'POST', headers:{'Content-Type':'application/json','x-demo-code':code},
       body:JSON.stringify({scene:index + 1, count:state.chat.length}), signal:AbortSignal.timeout(12000)});
+    if (token !== aiRequest) return;
+    if (response.status === 401) {
+      storePresenterCode(null);
+      showCodeForm('Código do apresentador inválido. Tente novamente; o painel continua funcionando sem IA.');
+      return;
+    }
     if (!response.ok) throw new Error('API indisponível');
     const {summary} = await response.json();
     if (typeof summary !== 'string' || !summary) throw new Error('Resposta inválida');
-    if (token === aiRequest) $('ai-result').textContent = 'Amazon Bedrock · sugestão: ' + summary;
+    if (token === aiRequest) {
+      storePresenterCode(code);
+      $('ai-result').textContent = 'Amazon Bedrock · sugestão: ' + summary;
+    }
   } catch {
     if (token === aiRequest) $('ai-result').textContent = local;
   } finally {
@@ -168,13 +201,20 @@ async function init() {
   });
   $('reset').addEventListener('click', () => {
     try { sessionStorage.removeItem(progressKey); } catch {}
+    storePresenterCode(null);
     approvals.clear();
     completed.clear();
     frontier = 0;
     go(0, false);
     window.scrollTo(0, 0);
   });
-  $('ai').addEventListener('click', analyze);
+  $('ai').addEventListener('click', () => analyze());
+  $('ai-code-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const code = $('ai-code').value.trim();
+    $('ai-code').value = '';
+    analyze(code);
+  });
   render();
 }
 init().catch(() => { $('scene').textContent = 'Não foi possível abrir as fontes da demonstração. Use um servidor HTTP local.'; });
