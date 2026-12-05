@@ -1,0 +1,41 @@
+[
+  {
+    "key": "matricula",
+    "name": "Matrícula nº 12.345",
+    "file": "matricula.pdf",
+    "message": 7,
+    "page": 1,
+    "number": "12.345",
+    "hash": "5ba8d49bb5e1572ba3752ca2786362ef4769e20f751b31958db1526f604a895c"
+  },
+  {
+    "key": "v2",
+    "name": "Minuta V2",
+    "file": "minuta-v2.pdf",
+    "message": 9,
+    "page": 2,
+    "number": "12.345",
+    "share": "50%/50%",
+    "hash": "1f36bbf213cc1a1a6e1bf1edcff757c6515c3227d69c37d2cbff45dbdb6c9c43"
+  },
+  {
+    "key": "v3",
+    "name": "V3 · final.pdf",
+    "file": "final.pdf",
+    "message": 11,
+    "page": 2,
+    "number": "12.354",
+    "share": "60%/40%",
+    "hash": "dc2f8cfddc3aa7ff670952666b95a391eaca925ce26c77179e451606837ea645"
+  },
+  {
+    "key": "v4",
+    "name": "Minuta V4",
+    "file": "minuta-v4.pdf",
+    "message": 13,
+    "page": 2,
+    "number": "12.345",
+    "share": "50%/50%",
+    "hash": "9a8c28704c2cd7e86aeb3e4bce02cd3d8e0e511b46ad7274477582582fdb697d"
+  }
+]

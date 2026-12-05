@@ -1,0 +1,127 @@
+1
+00:00:00,000 --> 00:00:07,843
+Imagine acompanhar um divórcio consensual por mensagens. Qual prazo exige ação? Qual versão
+
+2
+00:00:07,843 --> 00:00:15,729
+foi aprovada? O Minuta Certa organiza essas evidências, sem substituir a decisão da
+
+3
+00:00:15,729 --> 00:00:20,593
+advogada. O caso exibido é inteiramente fictício.
+
+4
+00:00:21,693 --> 00:00:29,407
+No relógio da demonstração é cinco de dezembro. O alerta mostra que faltam dois dias. Ao
+
+5
+00:00:29,407 --> 00:00:37,293
+abrir a mensagem exata, vemos que matrícula e comprovante de endereço vencem em sete de
+
+6
+00:00:37,293 --> 00:00:43,186
+dezembro. Sem uma data expressa, o painel não inventa prazo.
+
+7
+00:00:44,293 --> 00:00:52,479
+Entrou a prova de envio. O alerta de entrega fecha, mas o painel ainda aguarda aceite.
+
+8
+00:00:52,479 --> 00:01:00,279
+Importar um arquivo, registrar o envio e obter a conferência do tabelionato não são a mesma
+
+9
+00:01:00,279 --> 00:01:01,179
+coisa.
+
+10
+00:01:02,293 --> 00:01:10,543
+A cláusula quatro, na página dois da versão dois, confere com o acordo e com a matrícula da
+
+11
+00:01:10,543 --> 00:01:18,300
+página um. O registro de aprovação foi feito no painel e pertence só a este arquivo. O
+
+12
+00:01:18,300 --> 00:01:24,107
+identificador permite verificar exatamente qual versão foi conferida.
+
+13
+00:01:25,227 --> 00:01:33,734
+Pausa. Só chegou a mensagem de envio. Antes de a advogada apontar o erro, a comparação já
+
+14
+00:01:33,734 --> 00:01:40,784
+mostra sessenta por quarenta no lugar de cinquenta por cinquenta. A matrícula também mudou.
+
+15
+00:01:40,784 --> 00:01:48,648
+Final ponto PDF é só o nome do arquivo. A aprovação anterior não vale para essa versão.
+
+16
+00:01:49,761 --> 00:01:58,740
+Na versão quatro, os dois campos voltam ao acordado. Mesmo assim, a versão corrigida só muda
+
+17
+00:01:58,740 --> 00:02:07,247
+de estado após novo aceite explícito. Feita a revisão, o próximo passo é aguardar e conferir
+
+18
+00:02:07,247 --> 00:02:08,918
+a guia oficial.
+
+19
+00:02:10,028 --> 00:02:18,192
+A guia eme cê zero um tem vencimento próprio. O valor de mil e duzentos reais é fictício. A
+
+20
+00:02:18,192 --> 00:02:25,392
+estimativa inicial não era uma guia. Nesta demonstração não é feito nenhum pagamento.
+
+21
+00:02:26,495 --> 00:02:35,002
+O comprovante foi recebido, mas não é baixa. O vencimento continua visível. Agora a próxima
+
+22
+00:02:35,002 --> 00:02:42,374
+ação é conferir se o comprovante corresponde à guia e cobrar a confirmação, em vez de
+
+23
+00:02:42,374 --> 00:02:44,859
+recomendar outro pagamento.
+
+24
+00:02:45,962 --> 00:02:54,191
+Com a baixa confirmada pelo tabelionato, aparece a oferta de horário. Responder até as
+
+25
+00:02:54,191 --> 00:03:02,419
+dezessete horas é um novo prazo, independente do vencimento da guia. A assinatura ainda
+
+26
+00:03:02,419 --> 00:03:04,648
+precisa ser confirmada.
+
+27
+00:03:05,762 --> 00:03:12,598
+O horário foi aceito. O tabelionato informa que a escritura foi assinada e remete o
+
+28
+00:03:12,598 --> 00:03:21,641
+traslado. Ainda falta comprovar a averbação. No Minuta Certa, assinar e averbar são etapas
+
+29
+00:03:21,641 --> 00:03:27,491
+distintas, e cada estado tem uma fonte que pode ser aberta.
+
+30
+00:03:28,591 --> 00:03:38,062
+A demonstração usa apenas uma conversa sintética, sem número conectado. Na AWS, o painel é
+
+31
+00:03:38,062 --> 00:03:46,227
+entregue por CloudFront e S3 privado. A leitura opcional por inteligência artificial não
+
+32
+00:03:46,227 --> 00:03:53,534
+muda as regras. O Minuta Certa ajuda a decidir com evidências, não no escuro.

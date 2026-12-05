@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101d32">
+<title>Minuta Certa · DEMO-001</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.mjs"></script>
+</head>
+<body>
+<header class="top"><a class="brand" href="./"><span class="mark" aria-hidden="true">M</span> Minuta Certa</a><span class="badge">HACKATHON · DADOS FICTÍCIOS</span><nav aria-label="Materiais"><a href="pitch.html">Pitch</a><a href="#governanca">Governança</a></nav></header>
+<main>
+<section class="hero">
+  <div><p class="eyebrow">OPERAÇÃO JURÍDICA / DEMO-001</p><h1>Da conversa à<br><em>averbação.</em></h1><p>Um painel de evidências para saber o que mudou, o que vence e o que falta comprovar.</p></div>
+  <div class="clock"><span class="eyebrow">RELÓGIO DA SIMULAÇÃO</span><strong id="clock">05/12/2026</strong><span>São Paulo · histórico importado em etapas</span></div>
+</section>
+<div class="workspace">
+  <aside class="card rail"><div class="eyebrow">ROTEIRO DA DEMONSTRAÇÃO</div><ol id="scenes"></ol><button id="reset" class="plain" type="button">↺ Reiniciar demonstração</button></aside>
+  <div class="content">
+    <section class="card panel" aria-labelledby="scene-title">
+      <div id="scene"></div>
+      <div class="controls"><button id="prev" type="button" class="secondary">← Voltar</button><button id="next" type="button">Importar próxima cena →</button></div>
+    </section>
+    <section class="card panel" id="finance" hidden aria-labelledby="finance-title"></section>
+    <section class="card panel" id="comparison" hidden aria-labelledby="comparison-title"></section>
+    <details class="card panel" id="checklist" hidden><summary>Checklist documental</summary><ul id="items"></ul></details>
+    <details class="card panel" id="sources" open><summary>Conversa sintética importada <span id="message-count"></span></summary><ol id="messages"></ol></details>
+    <section class="card panel ai"><div><p class="eyebrow">RECURSO OPCIONAL</p><h2>Leitura assistida por IA</h2><p>Gera um resumo da cena com dados sintéticos. Não altera estados, prazos ou aprovações.</p></div><button id="ai" type="button" class="secondary">Analisar com IA</button><p role="status" id="ai-result"></p></section>
+  </div>
+</div>
+<section class="card panel governance" id="governanca"><p class="eyebrow">GOVERNANÇA / LGPD</p><h2>Importação sintética. Nada é enviado.</h2><p>Não há WhatsApp ou OpenBot conectado, disparo de alertas externos, pagamento, assinatura nem dados pessoais reais. Este é um protótipo, não orientação jurídica ou financeira.</p><h3>Como uma integração real seria autorizada</h3><ol><li>O responsável aprova e registra host, número dedicado, modelo, operadores, remetentes e grupos, fontes de dados, destinatários, tipos de envio e retenção. Campos em branco significam não autorizado.</li><li>Em ambiente segregado, aplique identidade e acesso mínimos com controles de rede, leitura e saída; não confie só no prompt. Desligue scripts, uso do computador e conectores não autorizados. Avalie o risco do cliente não oficial e prefira um canal oficial aprovado.</li><li>Exija revisão humana nos envios sensíveis e ações externas. Antes de liberar, teste permissões, tentativas proibidas, reconexão e contenção; documente aprovador, responsáveis por incidentes e revisão.</li></ol></section>
+</main>
+<footer>Minuta Certa · DEMO-001 · demonstração fictícia</footer>
+</body>
+</html>

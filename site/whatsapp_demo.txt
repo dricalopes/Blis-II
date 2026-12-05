@@ -1,0 +1,22 @@
+[04/12/2026 09:00] Advogada: Olá! Divórcio consensual com um imóvel. As partes ajustaram 50% para cada uma. Podem enviar orçamento e lista de documentos?
+[04/12/2026 09:20] Tabelionato: Recebemos o pedido. Vou retornar com os documentos e a estimativa.
+[04/12/2026 14:10] Tabelionato: Estimativa: R$ 1.200,00. Envie certidão atualizada, RG/CPF e comprovantes de endereço de ambos, matrícula do imóvel e proposta de partilha.
+[05/12/2026 10:00] Advogada: Seguem certidão atualizada, RG/CPF de ambos, comprovante de endereço da Parte A e proposta de partilha.
+[05/12/2026 10:20] Tabelionato: Recebi. Ainda faltam o comprovante de endereço da Parte B e a matrícula atualizada.
+[05/12/2026 12:00] Tabelionato: Para seguirmos com a minuta, envie a matrícula e o comprovante da Parte B até 07/12/2026.
+[07/12/2026 09:00] Advogada: Enviei a matrícula nº 12.345 e o comprovante da Parte B.
+[07/12/2026 09:30] Tabelionato: Recebi e conferi os dois. O dossiê está completo. Envio a primeira minuta para conferência até 08/12.
+[08/12/2026 11:00] Tabelionato: Segue a minuta V2 para conferência.
+[08/12/2026 11:40] Advogada: Conferi a V2. A cláusula 4 traz 50% para cada parte e matrícula nº 12.345. Aprovo especificamente esse arquivo.
+[09/12/2026 10:00] Tabelionato: Reencaminho o arquivo final.pdf para seguir com o caso.
+[09/12/2026 10:25] Advogada: A V3 traz 60%/40% e nº 12.354. O correto é 50%/50% e nº 12.345. Podem corrigir e retornar até 10/12?
+[10/12/2026 09:30] Tabelionato: Segue a V4 corrigida: 50% para cada parte e matrícula nº 12.345.
+[10/12/2026 10:05] Advogada: Conferi e aprovei a V4 no painel. Podem confirmar o valor e enviar a guia oficial de emolumentos?
+[10/12/2026 14:00] Tabelionato: Segue Guia MC-01, emolumentos de R$ 1.200,00, vencimento em 14/12/2026.
+[10/12/2026 14:05] Advogada: Vou conferir o documento e orientar os clientes.
+[11/12/2026 15:30] Advogada: Recebi o comprovante de R$ 1.200,00 e o encaminhei. Podem confirmar a baixa da guia MC-01?
+[11/12/2026 15:45] Tabelionato: Anexo recebido. A confirmação ainda está em conferência.
+[14/12/2026 09:00] Tabelionato: Pagamento de R$ 1.200,00 confirmado na guia MC-01. Podemos marcar 15/12 às 10h. Confirmem até 14/12 às 17h.
+[14/12/2026 09:20] Advogada: Vou confirmar a disponibilidade das partes.
+[14/12/2026 11:30] Advogada: As partes confirmaram a assinatura presencial em 15/12 às 10h. O arquivo para assinatura corresponde à V4 aprovada.
+[15/12/2026 11:05] Tabelionato: Escritura assinada. Segue traslado para a averbação no Registro Civil.
