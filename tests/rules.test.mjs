@@ -159,6 +159,19 @@ test('Partilha preserva parcelas com pontuação e bloqueia totais incorretos ou
   }
 });
 
+test('Partilha ignora somente separadores vazios no fim do valor', () => {
+  const deed = Partilha => modify(17,'Escritura: arquivo=escritura-corrigida.pdf',
+    'Escritura: arquivo=escritura-corrigida.pdf; Partilha=' + Partilha);
+  for (const input of ['50%; 50%;','50%; 50%; ;','50%/50%/']) {
+    assert.equal(run(deed(input)).steps[7].status,'concluído',input);
+  }
+  for (const input of ['50%; 50%; inválido;','50%; ; 50%;']) {
+    const step = run(deed(input)).steps[7];
+    assert.equal(step.status,'bloqueado',input);
+    assert(step.issues.some(i => i.text.startsWith('Partilha:')));
+  }
+});
+
 test('Escritura aceita fonte independente registrada após sua entrega', () => {
   const chat = modify(13,'; Cartório=Cartório Exemplo','');
   assert(run(chat).steps[7].missing.some(i => i.text.startsWith('Cartório: falta fonte independente')));
