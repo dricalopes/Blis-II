@@ -1,131 +1,163 @@
 1
-00:00:00,000 --> 00:00:07,843
-Imagine acompanhar um divórcio consensual por mensagens. Qual prazo exige ação? Qual versão
+00:00:00,000 --> 00:00:05,760
+O Minuta Certa é um painel de governança do diálogo entre advocacia e cartório no WhatsApp.
 
 2
-00:00:07,843 --> 00:00:15,729
-foi aprovada? O Minuta Certa organiza essas evidências, sem substituir a decisão da
+00:00:05,760 --> 00:00:12,000
+Importe um arquivo de texto ou um ZIP da conversa, com anexos quando disponíveis. Os
 
 3
-00:00:15,729 --> 00:00:20,593
-advogada. O caso exibido é inteiramente fictício.
+00:00:12,000 --> 00:00:17,959
+arquivos reais ficam no navegador. Aqui vamos abrir um caso fictício de divórcio consensual.
 
 4
-00:00:21,693 --> 00:00:29,536
-No relógio da demonstração é cinco de dezembro. O alerta mostra que faltam dois dias. Sem
+00:00:19,067 --> 00:00:25,274
+O primeiro passo identifica os participantes. Em uma conversa real, você confirma quem é da
 
 5
-00:00:29,536 --> 00:00:34,014
-uma data expressa, o painel não inventa prazo.
+00:00:25,274 --> 00:00:32,110
+advocacia e quem representa o cartório. O painel mostra solicitações, compromissos, tempo de
 
 6
-00:00:35,114 --> 00:00:42,507
-A fonte abre em outra aba. A mensagem confirma que a matrícula e o comprovante de endereço
+00:00:32,110 --> 00:00:38,747
+resposta e prazo. O vínculo leva à mensagem exata. Quando a regra não reconhece um fato, a
 
 7
-00:00:42,507 --> 00:00:45,078
-vencem em sete de dezembro.
+00:00:38,747 --> 00:00:42,289
+pessoa responsável registra a evidência manualmente.
 
 8
-00:00:46,181 --> 00:00:54,367
-Entrou a prova de envio. O alerta de entrega fecha, mas o painel ainda aguarda aceite.
+00:00:43,401 --> 00:00:50,270
+No checklist, o cartório exigiu identidade, certidão de casamento e matrícula. Para cada
 
 9
-00:00:54,367 --> 00:01:02,167
-Importar um arquivo, registrar o envio e obter a conferência do tabelionato não são a mesma
+00:00:50,270 --> 00:00:57,155
+item, enviar, revisar e confirmar a atualização são verificações diferentes. Os limites de
 
 10
-00:01:02,167 --> 00:01:03,067
-coisa.
+00:00:57,155 --> 00:01:03,544
+idade são configuráveis, não são prazos legais. O orçamento de mil e duzentos reais só fecha
 
 11
-00:01:04,181 --> 00:01:12,431
-A cláusula quatro, na página dois da versão dois, confere com o acordo e com a matrícula da
+00:01:03,544 --> 00:01:08,758
+depois que o cartório usa a base de duzentos mil reais informada pela advogada.
 
 12
-00:01:12,431 --> 00:01:20,188
-página um. O registro de aprovação foi feito no painel e pertence só a este arquivo. O
+00:01:09,868 --> 00:01:16,605
+Há duas guias: uma de emolumentos e outra de imposto fictício. Para cada uma o painel separa
 
 13
-00:01:20,188 --> 00:01:25,995
-identificador permite verificar exatamente qual versão foi conferida.
+00:01:16,605 --> 00:01:23,738
+o vencimento, o recibo, a data e o valor de pagamento. Também aparece a evidência de baixa
 
 14
-00:01:27,115 --> 00:01:35,622
-Pausa. Só chegou a mensagem de envio. Antes de a advogada apontar o erro, a comparação já
+00:01:23,738 --> 00:01:29,349
+confirmada pelo cartório. Um recibo sozinho não deve ser confundido com essa confirmação,
 
 15
-00:01:35,622 --> 00:01:42,672
-mostra sessenta por quarenta no lugar de cinquenta por cinquenta. A matrícula também mudou.
+00:01:29,349 --> 00:01:31,981
+nem com uma ordem para pagar novamente.
 
 16
-00:01:42,672 --> 00:01:50,536
-Final ponto PDF é só o nome do arquivo. A aprovação anterior não vale para essa versão.
+00:01:33,081 --> 00:01:38,940
+A primeira minuta trazia matrícula e proporção divergentes. A segunda corrigiu os pontos.
 
 17
-00:01:51,649 --> 00:02:00,628
-Na versão quatro, os dois campos voltam ao acordado. Mesmo assim, a versão corrigida só muda
+00:01:38,940 --> 00:01:45,164
+Revisão e aprovação são vinculadas ao arquivo e ao seu identificador digital. É necessário o
 
 18
-00:02:00,628 --> 00:02:09,135
-de estado após novo aceite explícito. Feita a revisão, o próximo passo é aguardar e conferir
+00:01:45,164 --> 00:01:51,867
+aceite explícito tanto da advocacia quanto do cartório, na mesma versão. O painel não confia
 
 19
-00:02:09,135 --> 00:02:10,806
-a guia oficial.
+00:01:51,867 --> 00:01:53,986
+apenas no nome do PDF.
 
 20
-00:02:11,916 --> 00:02:20,080
-A guia eme cê zero um tem vencimento próprio. O valor de mil e duzentos reais é fictício. A
+00:01:55,086 --> 00:02:00,763
+A seguir aparece o horário presencial de assinatura, o prazo para responder e os dois
 
 21
-00:02:20,080 --> 00:02:27,280
-estimativa inicial não era uma guia. Nesta demonstração não é feito nenhum pagamento.
+00:02:00,763 --> 00:02:06,507
+aceites. O arquivo do agendamento precisa corresponder à versão final auditada. Se o
 
 22
-00:02:28,383 --> 00:02:36,890
-O comprovante foi recebido, mas não é baixa. O vencimento continua visível. Agora a próxima
+00:02:06,507 --> 00:02:12,598
+cartório e a advogada aprovarem arquivos diferentes, o painel aponta o bloqueio em vez de
 
 23
-00:02:36,890 --> 00:02:44,262
-ação é conferir se o comprovante corresponde à guia e cobrar a confirmação, em vez de
+00:02:12,598 --> 00:02:15,296
+presumir que estão falando da mesma minuta.
 
 24
-00:02:44,262 --> 00:02:46,747
-recomendar outro pagamento.
+00:02:16,420 --> 00:02:22,892
+No painel do advogado, cada etapa mostra o que já aconteceu e o que ainda falta. O resumo
 
 25
-00:02:47,850 --> 00:02:56,079
-Com a baixa confirmada pelo tabelionato, aparece a oferta de horário. Responder até as
+00:02:22,892 --> 00:02:29,198
+pode ser copiado para revisão humana. O produto não envia mensagens pelo WhatsApp, não faz
 
 26
-00:02:56,079 --> 00:03:04,307
-dezessete horas é um novo prazo, independente do vencimento da guia. A assinatura ainda
+00:02:29,198 --> 00:02:34,710
+pagamentos e não assina documentos. A conferência da escritura continua separada da
 
 27
-00:03:04,307 --> 00:03:06,536
-precisa ser confirmada.
+00:02:34,710 --> 00:02:36,315
+confirmação do horário.
 
 28
-00:03:07,650 --> 00:03:14,486
-O horário foi aceito. O tabelionato informa que a escritura foi assinada e remete o
+00:02:37,420 --> 00:02:43,014
+Veja por que a conferência final importa. A escritura recebida traz matrícula doze mil
 
 29
-00:03:14,486 --> 00:03:23,529
-traslado. Ainda falta comprovar a averbação. No Minuta Certa, assinar e averbar são etapas
+00:02:43,014 --> 00:02:48,957
+trezentos e cinquenta e quatro, mas a minuta aprovada e o documento do registro trazem doze
 
 30
-00:03:23,529 --> 00:03:29,379
-distintas, e cada estado tem uma fonte que pode ser aberta.
+00:02:48,957 --> 00:02:55,031
+mil trezentos e quarenta e cinco. O painel marca erro material, apresenta as fontes e não
 
 31
-00:03:30,479 --> 00:03:39,950
-A demonstração usa apenas uma conversa sintética, sem número conectado. Na AWS, o painel é
+00:02:55,031 --> 00:03:03,754
+libera a escritura. Também compara nomes, CPFs, partilha, valores, datas, regime de bens e
 
 32
-00:03:39,950 --> 00:03:48,115
-entregue por CloudFront e S3 privado. A leitura opcional por inteligência artificial não
+00:03:03,754 --> 00:03:04,631
+cartório.
 
 33
-00:03:48,115 --> 00:03:55,422
-muda as regras. O Minuta Certa ajuda a decidir com evidências, não no escuro.
+00:03:05,754 --> 00:03:12,375
+Quando chega o arquivo corrigido, a verificação é refeita contra as fontes. A inconsistência
+
+34
+00:03:12,375 --> 00:03:18,648
+deixa de bloquear o caso, e a primeira escritura permanece no histórico de mensagens. É um
+
+35
+00:03:18,648 --> 00:03:24,838
+auxílio de revisão, não um parecer jurídico. A combinação de evidência e validação humana
+
+36
+00:03:24,838 --> 00:03:28,347
+protege contra erros que uma lista de tarefas não enxerga.
+
+37
+00:03:29,447 --> 00:03:35,455
+A arquitetura usa regras locais e entrega o painel por HTTPS a partir de armazenamento
+
+38
+00:03:35,455 --> 00:03:42,010
+privado na AWS. A extração opcional por inteligência artificial só usa o exemplo fictício.
+
+39
+00:03:42,010 --> 00:03:48,233
+Para conectar um número e automatizar recebimentos, é preciso primeiro aprovar permissões,
+
+40
+00:03:48,233 --> 00:03:54,771
+retenção, isolamento e o canal oficial. Assim, a governança começa antes de qualquer
+
+41
+00:03:54,771 --> 00:03:55,764
+automação.
