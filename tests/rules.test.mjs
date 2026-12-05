@@ -159,13 +159,14 @@ test('Partilha preserva parcelas com pontuação e bloqueia totais incorretos ou
   }
 });
 
-test('Partilha ignora somente separadores vazios no fim do valor', () => {
+test('Partilha aceita ponto e vírgula, ponto ou vírgula no fim, mas não separadores incompletos', () => {
   const deed = Partilha => modify(17,'Escritura: arquivo=escritura-corrigida.pdf',
     'Escritura: arquivo=escritura-corrigida.pdf; Partilha=' + Partilha);
-  for (const input of ['50%; 50%;','50%; 50%; ;','50%/50%/']) {
+  for (const input of ['50%; 50%;','50%; 50%; ;','50%/50%.','50%/50%,']) {
     assert.equal(run(deed(input)).steps[7].status,'concluído',input);
   }
-  for (const input of ['50%; 50%; inválido;','50%; ; 50%;']) {
+  for (const input of ['50%; 50%; inválido;','50%; ; 50%;','50%/50%/','50% e 50% e',
+    '50% x 50% x','50% × 50% ×','50%/50%/;','50%/50%!','50%/50%?']) {
     const step = run(deed(input)).steps[7];
     assert.equal(step.status,'bloqueado',input);
     assert(step.issues.some(i => i.text.startsWith('Partilha:')));

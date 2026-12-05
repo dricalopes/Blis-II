@@ -66,9 +66,8 @@ function normalize(field, value) {
   if (field.startsWith('Valor')) return amount(value);
   if (field.startsWith('Data')) return date(value);
   if (field === 'Partilha') {
-    const parts = value.trim().replace(/[.!?]+$/,'').split(/[/;x×]|\be\b/i).map(part => part.trim());
-    while (parts.at(-1) === '') parts.pop();
-    const tokens = parts.map(part => part.match(percentage));
+    const trimmed = value.trim().replace(/[.,]$/,'').replace(/(?:;\s*)+$/,'');
+    const tokens = trimmed.split(/[/;x×]|\be\b/i).map(part => part.trim().match(percentage));
     if (!tokens.every(Boolean)) return null;
     const shares = tokens.map(([,whole,fraction = '']) => [whole.replace(/^0+(?=\d)/,''),fraction.replace(/0+$/,'')]);
     const scale = shares.reduce((max,[,fraction]) => Math.max(max,fraction.length),0);
