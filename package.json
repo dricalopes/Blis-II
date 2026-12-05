@@ -1,0 +1,17 @@
+{
+  "name": "minuta-certa",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test && python3 -m unittest discover -s tests -p 'test_*.py'",
+    "synth": "cdk synth",
+    "docs": "python3 scripts/documents.py",
+    "media": "node scripts/media.mjs"
+  },
+  "devDependencies": {
+    "aws-cdk": "^2.1100.0",
+    "aws-cdk-lib": "^2.220.0",
+    "constructs": "^10.4.0",
+    "playwright": "^1.56.0"
+  }
+}

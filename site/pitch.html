@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Minuta Certa · Pitch</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#101d32;color:#f3faf7;--lime:#bde99e;--slate:#bdd1cf}
+*{box-sizing:border-box}body{margin:0}a{color:var(--lime)}p{line-height:1.42;margin:0}.slide{min-height:100svh;padding:8vh 9vw 10vh;display:flex;flex-direction:column;justify-content:center;gap:1.2rem;background:linear-gradient(135deg,#101d32,#15423e)}.slide:nth-child(even){background:linear-gradient(135deg,#10243a,#182b45)}[hidden]{display:none!important}.tag{color:var(--lime);font-size:.88rem;font-weight:800;letter-spacing:.18em}h1,h2{font-size:clamp(2.2rem,6.7vw,6rem);line-height:1.04;letter-spacing:-.055em;margin:0;max-width:14ch}em{font-style:normal;color:var(--lime)}.lead{font-size:clamp(1.1rem,2.6vw,2.15rem);max-width:36ch;color:var(--slate)}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.75rem;max-width:990px}.grid p,.flow{border:1px solid #668786;border-radius:.6rem;padding:.9rem;font-size:clamp(.95rem,1.8vw,1.35rem)}.grid strong{display:block;color:var(--lime);margin-bottom:.25rem}.flow{width:fit-content}.controls{display:flex;justify-content:space-between;align-items:center;gap:1rem;position:fixed;bottom:.8rem;left:5vw;right:5vw}.controls:not([hidden]){background:#101d32e8;border:1px solid #587273;border-radius:.7rem;padding:.45rem .7rem}.actions{display:flex;align-items:center;gap:.45rem}button{font:inherit;font-weight:750;border:1px solid #759694;border-radius:.35rem;background:#183840;color:white;padding:.35rem .7rem;cursor:pointer}button:disabled{opacity:.5;cursor:default}button:focus-visible,a:focus-visible{outline:2px solid var(--lime);outline-offset:3px}@media(max-width:590px){.grid{grid-template-columns:1fr}.slide{padding-bottom:7rem}}@page{size:13.333in 7.5in;margin:0}@media print{.controls{display:none!important}.slide,.slide[hidden]{display:flex!important;min-height:7.5in;height:7.5in;width:13.333in;break-after:page;padding:.65in 1in;print-color-adjust:exact;-webkit-print-color-adjust:exact}.slide:last-child{break-after:auto}h1,h2{font-size:64pt}.lead{font-size:22pt}}
+</style></head>
+<body>
+<main>
+<section class="slide"><p class="tag">01 / 09 · MINUTA CERTA</p><h1>Da conversa à <em>escritura conferida.</em></h1><p class="lead">Governança do diálogo entre advocacia e cartório pelo WhatsApp. Caso fictício DEMO-001.</p></section>
+<section class="slide"><p class="tag">02 / 09 · PROBLEMA</p><h2>O caso não cabe em <em>uma mensagem.</em></h2><div class="grid"><p><strong>Documentos</strong>Enviado não significa revisado nem atualizado.</p><p><strong>Orçamento</strong>O valor precisa corresponder à base informada.</p><p><strong>Escritura</strong>O texto pode divergir da minuta aprovada.</p></div></section>
+<section class="slide"><p class="tag">03 / 09 · DIÁLOGO E AUDITORIA</p><h2>Quem disse. <em>Quando. Qual fonte.</em></h2><p class="lead">Importe uma exportação Android ou iOS, associe os participantes e acompanhe respostas, prazos e compromissos.</p><p class="flow">TXT ou ZIP → evidências → decisão humana</p></section>
+<section class="slide"><p class="tag">04 / 09 · DOCUMENTOS E FINANCEIRO</p><h2>Da exigência <em>à baixa.</em></h2><div class="grid"><p><strong>Documentos</strong>Exigência, envio, revisão e vigência configurável.</p><p><strong>Orçamento</strong>Cartório responde após receber o valor da partilha.</p><p><strong>Guias</strong>Valor, vencimento, recibo, pagamento e baixa por guia.</p></div></section>
+<section class="slide"><p class="tag">05 / 09 · MINUTAS E ASSINATURA</p><h2>Duas aprovações. <em>Um arquivo.</em></h2><p class="lead">Compare conteúdo e hash; audite a versão vigente. Confirme data, modalidade e o mesmo arquivo com os dois lados.</p></section>
+<section class="slide"><p class="tag">06 / 09 · CONFERÊNCIA DA ESCRITURA</p><h2>A matrícula <em>mudou.</em></h2><p class="lead">Matrícula 12.354 não é 12.345. O painel bloqueia a escritura divergente e mostra o PDF, a minuta aprovada e a referência.</p><p class="flow">Nomes · CPF · matrícula · partilha · datas · regime · cartório</p></section>
+<section class="slide"><p class="tag">07 / 09 · PAINEL DO ADVOGADO</p><h2>O que fechou? <em>O que falta?</em></h2><p class="lead">Oito verificações, fontes e próximos passos. O resumo é copiável, mas não é enviado automaticamente.</p></section>
+<section class="slide"><p class="tag">08 / 09 · AWS E PRIVACIDADE</p><h2>Dados do caso <em>ficam na aba.</em></h2><div class="grid"><p><strong>CloudFront + WAF</strong>HTTPS e entrega a partir de S3 privado.</p><p><strong>Regras locais</strong>Arquivos importados não vão para a nuvem.</p><p><strong>IA opcional</strong>Só exemplo fictício; Lambda IAM e Bedrock.</p></div></section>
+<section class="slide"><p class="tag">09 / 09 · PILOTO</p><h2>Conferir antes de <em>avançar.</em></h2><p class="lead">Medir tempo de revisão, lacunas de evidência e erros materiais encontrados antes da entrega.</p><p><a href="./">Abrir demonstração</a> · <a href="docs/minuta-certa-pitch.pdf">Baixar pitch em PDF</a> · <a href="docs/minuta-certa-demo.mp4">Ver vídeo</a></p></section>
+</main>
+<nav class="controls" hidden aria-label="Navegação do pitch"><a href="./">← Painel</a><div class="actions"><button id="previous" type="button" aria-label="Anterior">←</button><span id="counter" aria-live="polite"></span><button id="next" type="button" aria-label="Próximo">→</button></div></nav>
+<script>
+const slides = [...document.querySelectorAll('.slide')];
+const previous = document.querySelector('#previous');
+const next = document.querySelector('#next');
+let current = 0;
+function show(index) {
+  current = Math.max(0, Math.min(slides.length - 1, index));
+  slides.forEach((slide, i) => { slide.hidden = i !== current; });
+  document.querySelector('#counter').textContent = (current + 1) + ' / ' + slides.length;
+  previous.disabled = current === 0;
+  next.disabled = current === slides.length - 1;
+}
+document.querySelector('.controls').hidden = false;
+previous.addEventListener('click', () => show(current - 1));
+next.addEventListener('click', () => show(current + 1));
+document.addEventListener('keydown', event => {
+  if (event.key === 'ArrowRight' || event.key === 'PageDown') { event.preventDefault(); show(current + 1); }
+  if (event.key === 'ArrowLeft' || event.key === 'PageUp') { event.preventDefault(); show(current - 1); }
+});
+show(0);
+</script>
+</body></html>

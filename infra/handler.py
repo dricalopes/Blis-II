@@ -1,0 +1,72 @@
+from functools import lru_cache
+import hmac
+import json
+import os
+import time
+import boto3
+from botocore.config import Config
+
+bedrock = boto3.client("bedrock-runtime", config=Config(connect_timeout=2, read_timeout=8, retries={"total_max_attempts": 1}))
+ssm = boto3.client("ssm", config=Config(connect_timeout=1, read_timeout=2, retries={"total_max_attempts": 1}))
+
+
+@lru_cache(maxsize=1)
+def presenter_code(_minute):
+    return ssm.get_parameter(Name=os.environ["PRESENTER_CODE_PARAMETER"], WithDecryption=True)["Parameter"]["Value"]
+
+
+def valid_header(value):
+    return isinstance(value, str) and 0 < len(value) <= 128 and value.isascii()
+
+
+def matches(value, secret):
+    return valid_header(secret) and hmac.compare_digest(value, secret)
+
+
+def response(code, body):
+    return {"statusCode": code, "headers": {"content-type": "application/json", "cache-control": "no-store"}, "body": json.dumps(body)}
+
+
+def handler(event, _context):
+    if event.get("rawPath") != "/api/analisar":
+        return response(404, {"error": "Rota não encontrada."})
+    if event.get("requestContext", {}).get("http", {}).get("method") != "POST":
+        return response(405, {"error": "Método não permitido."})
+    headers = event.get("headers") or {}
+    try:
+        minute = int(time.monotonic() // 60)
+        code = headers.get("x-demo-code")
+        if not valid_header(code) or not matches(code, presenter_code(minute)):
+            return response(401, {"error": "Código do apresentador ausente ou inválido."})
+    except Exception:
+        print("Falha ao validar a autorização da demonstração.")
+        return response(503, {"error": "Autorização indisponível."})
+
+    try:
+        raw = event.get("body") or ""
+        if event.get("isBase64Encoded") or not isinstance(raw, str) or len(raw.encode("utf-8")) > 128:
+            return response(400, {"error": "Entrada inválida."})
+        request = json.loads(raw)
+        if not isinstance(request, dict) or set(request) != {"sampleThrough"}:
+            return response(400, {"error": "Informe apenas o limite do exemplo fictício."})
+        count = request["sampleThrough"]
+        if type(count) is not int or not 1 <= count <= len(MESSAGES):
+            return response(400, {"error": "Limite inválido."})
+    except (ValueError, TypeError):
+        return response(400, {"error": "Entrada inválida."})
+    prompt = ("Em português brasileiro, extraia até dois fatos explícitos sobre documentos, orçamento, pagamentos, "
+              "minutas, assinatura ou escritura neste diálogo inteiramente fictício. Não faça inferências sobre "
+              "aprovação, pagamentos, correções ou assinaturas. Cite o número das mensagens que sustentam os fatos. "
+              "Resultado consultivo; não altera o painel.\n" +
+              "\n".join(f"#{i}: {message}" for i, message in enumerate(MESSAGES[:count], 1)))
+    try:
+        result = bedrock.invoke_model(modelId=os.environ["MODEL_ID"], contentType="application/json", body=json.dumps({
+            "anthropic_version": "bedrock-2023-05-31", "max_tokens": 140, "temperature": 0,
+            "messages": [{"role": "user", "content": prompt}],
+        }))
+        parts = json.loads(result["body"].read())["content"]
+        summary = " ".join(part["text"] for part in parts if part.get("type") == "text").strip()
+        return response(200, {"summary": summary}) if summary else response(502, {"error": "Resposta indisponível."})
+    except Exception:
+        print("Falha na consulta ao Bedrock.")
+        return response(503, {"error": "Bedrock indisponível."})

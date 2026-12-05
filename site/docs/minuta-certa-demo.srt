@@ -1,0 +1,163 @@
+1
+00:00:00,000 --> 00:00:05,760
+O Minuta Certa é um painel de governança do diálogo entre advocacia e cartório no WhatsApp.
+
+2
+00:00:05,760 --> 00:00:12,000
+Importe um arquivo de texto ou um ZIP da conversa, com anexos quando disponíveis. Os
+
+3
+00:00:12,000 --> 00:00:17,959
+arquivos reais ficam no navegador. Aqui vamos abrir um caso fictício de divórcio consensual.
+
+4
+00:00:19,067 --> 00:00:25,274
+O primeiro passo identifica os participantes. Em uma conversa real, você confirma quem é da
+
+5
+00:00:25,274 --> 00:00:32,110
+advocacia e quem representa o cartório. O painel mostra solicitações, compromissos, tempo de
+
+6
+00:00:32,110 --> 00:00:38,747
+resposta e prazo. O vínculo leva à mensagem exata. Quando a regra não reconhece um fato, a
+
+7
+00:00:38,747 --> 00:00:42,289
+pessoa responsável registra a evidência manualmente.
+
+8
+00:00:43,401 --> 00:00:50,270
+No checklist, o cartório exigiu identidade, certidão de casamento e matrícula. Para cada
+
+9
+00:00:50,270 --> 00:00:57,155
+item, enviar, revisar e confirmar a atualização são verificações diferentes. Os limites de
+
+10
+00:00:57,155 --> 00:01:03,544
+idade são configuráveis, não são prazos legais. O orçamento de mil e duzentos reais só fecha
+
+11
+00:01:03,544 --> 00:01:08,758
+depois que o cartório usa a base de duzentos mil reais informada pela advogada.
+
+12
+00:01:09,868 --> 00:01:16,605
+Há duas guias: uma de emolumentos e outra de imposto fictício. Para cada uma o painel separa
+
+13
+00:01:16,605 --> 00:01:23,738
+o vencimento, o recibo, a data e o valor de pagamento. Também aparece a evidência de baixa
+
+14
+00:01:23,738 --> 00:01:29,349
+confirmada pelo cartório. Um recibo sozinho não deve ser confundido com essa confirmação,
+
+15
+00:01:29,349 --> 00:01:31,981
+nem com uma ordem para pagar novamente.
+
+16
+00:01:33,081 --> 00:01:38,940
+A primeira minuta trazia matrícula e proporção divergentes. A segunda corrigiu os pontos.
+
+17
+00:01:38,940 --> 00:01:45,164
+Revisão e aprovação são vinculadas ao arquivo e ao seu identificador digital. É necessário o
+
+18
+00:01:45,164 --> 00:01:51,867
+aceite explícito tanto da advocacia quanto do cartório, na mesma versão. O painel não confia
+
+19
+00:01:51,867 --> 00:01:53,986
+apenas no nome do PDF.
+
+20
+00:01:55,086 --> 00:02:00,763
+A seguir aparece o horário presencial de assinatura, o prazo para responder e os dois
+
+21
+00:02:00,763 --> 00:02:06,507
+aceites. O arquivo do agendamento precisa corresponder à versão final auditada. Se o
+
+22
+00:02:06,507 --> 00:02:12,598
+cartório e a advogada aprovarem arquivos diferentes, o painel aponta o bloqueio em vez de
+
+23
+00:02:12,598 --> 00:02:15,296
+presumir que estão falando da mesma minuta.
+
+24
+00:02:16,420 --> 00:02:22,892
+No painel do advogado, cada etapa mostra o que já aconteceu e o que ainda falta. O resumo
+
+25
+00:02:22,892 --> 00:02:29,198
+pode ser copiado para revisão humana. O produto não envia mensagens pelo WhatsApp, não faz
+
+26
+00:02:29,198 --> 00:02:34,710
+pagamentos e não assina documentos. A conferência da escritura continua separada da
+
+27
+00:02:34,710 --> 00:02:36,315
+confirmação do horário.
+
+28
+00:02:37,420 --> 00:02:43,014
+Veja por que a conferência final importa. A escritura recebida traz matrícula doze mil
+
+29
+00:02:43,014 --> 00:02:48,957
+trezentos e cinquenta e quatro, mas a minuta aprovada e o documento do registro trazem doze
+
+30
+00:02:48,957 --> 00:02:55,031
+mil trezentos e quarenta e cinco. O painel marca erro material, apresenta as fontes e não
+
+31
+00:02:55,031 --> 00:03:03,754
+libera a escritura. Também compara nomes, CPFs, partilha, valores, datas, regime de bens e
+
+32
+00:03:03,754 --> 00:03:04,631
+cartório.
+
+33
+00:03:05,754 --> 00:03:12,375
+Quando chega o arquivo corrigido, a verificação é refeita contra as fontes. A inconsistência
+
+34
+00:03:12,375 --> 00:03:18,648
+deixa de bloquear o caso, e a primeira escritura permanece no histórico de mensagens. É um
+
+35
+00:03:18,648 --> 00:03:24,838
+auxílio de revisão, não um parecer jurídico. A combinação de evidência e validação humana
+
+36
+00:03:24,838 --> 00:03:28,347
+protege contra erros que uma lista de tarefas não enxerga.
+
+37
+00:03:29,447 --> 00:03:35,455
+A arquitetura usa regras locais e entrega o painel por HTTPS a partir de armazenamento
+
+38
+00:03:35,455 --> 00:03:42,010
+privado na AWS. A extração opcional por inteligência artificial só usa o exemplo fictício.
+
+39
+00:03:42,010 --> 00:03:48,233
+Para conectar um número e automatizar recebimentos, é preciso primeiro aprovar permissões,
+
+40
+00:03:48,233 --> 00:03:54,771
+retenção, isolamento e o canal oficial. Assim, a governança começa antes de qualquer
+
+41
+00:03:54,771 --> 00:03:55,764
+automação.

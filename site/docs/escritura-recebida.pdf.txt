@@ -1,0 +1,1 @@
+Escritura: Nome 1=Lia Exemplo; Nome 2=Rui Exemplo; CPF 1=529.982.247-25; CPF 2=111.444.777-35; Data do casamento=22/02/2018; Regime=Comunhão parcial de bens; Matrícula=12.354; Partilha=50%/50%; Valor 1=100.000,00; Valor 2=100.000,00; Data da escritura=07/12/2026; Cartório=Cartório Exemplo
